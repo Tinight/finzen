@@ -1,9 +1,8 @@
 import { createClient } from '@/lib/supabase/client'
 import type { Cofre } from '@/types'
 
-const supabase = createClient()
-
 export async function getCofres(tipo?: string): Promise<Cofre[]> {
+  const supabase = createClient()
   let query = supabase
     .from('cofres')
     .select(`*, cartao_detalhe:cartoes_detalhe(*)`)
@@ -18,6 +17,7 @@ export async function getCofres(tipo?: string): Promise<Cofre[]> {
 }
 
 export async function getCofre(id: string): Promise<Cofre> {
+  const supabase = createClient()
   const { data, error } = await supabase
     .from('cofres')
     .select(`*, cartao_detalhe:cartoes_detalhe(*)`)
@@ -27,36 +27,50 @@ export async function getCofre(id: string): Promise<Cofre> {
   return data
 }
 
-export async function criarCofre(cofre: Partial<Cofre> & { 
+export async function criarCofre(cofre: Partial<Cofre> & {
   limite_total?: number
   dia_vencimento?: number
   dia_fechamento?: number
   bandeira?: string
 }): Promise<Cofre> {
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Não autenticado')
+  const supabase = createClient()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) throw new Error('Não autenticado')
 
   const { limite_total, dia_vencimento, dia_fechamento, bandeira, ...dadosCofre } = cofre
 
+  const payload = {
+    ...dadosCofre,
+    user_id: user.id,
+    saldo_atual: Number(cofre.saldo_inicial) || 0,
+  }
+
   const { data: novoCofre, error } = await supabase
     .from('cofres')
-    .insert({ ...dadosCofre, user_id: user.id, saldo_atual: cofre.saldo_inicial || 0 })
+    .insert(payload)
     .select()
     .single()
-  if (error) throw error
 
-  // Se for cartão, cria os detalhes
+  if (error) throw new Error(error.message)
+
   if (cofre.tipo === 'cartao' && limite_total && dia_vencimento && dia_fechamento) {
     const { error: errDetalhe } = await supabase
       .from('cartoes_detalhe')
-      .insert({ cofre_id: novoCofre.id, limite_total, dia_vencimento, dia_fechamento, bandeira })
-    if (errDetalhe) throw errDetalhe
+      .insert({
+        cofre_id: novoCofre.id,
+        limite_total,
+        dia_vencimento,
+        dia_fechamento,
+        bandeira
+      })
+    if (errDetalhe) throw new Error(errDetalhe.message)
   }
 
   return novoCofre
 }
 
 export async function atualizarCofre(id: string, dados: Partial<Cofre>): Promise<Cofre> {
+  const supabase = createClient()
   const { data, error } = await supabase
     .from('cofres')
     .update(dados)
