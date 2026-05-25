@@ -10,9 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#05080f' }}>
       <Sidebar />
-      <main style={{ marginLeft: 220, flex: 1, overflowY: 'auto', minHeight: '100vh' }}>
-        {children}
-      </main>
+      <main style={{ marginLeft: 220, flex: 1, minHeight: '100vh' }}>{children}</main>
     </div>
   )
 }
