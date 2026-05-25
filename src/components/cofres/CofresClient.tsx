@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import React, { useState } from 'react'
 import type { Cofre } from '@/types'
 import { formatMoeda, ICONES_COFRE, LABELS_COFRE } from '@/lib/utils'
 import { criarCofre } from '@/lib/api/cofres'
