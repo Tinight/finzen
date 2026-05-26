@@ -16,7 +16,7 @@ export default async function InvestimentosPage() {
       .order('saldo_atual', { ascending: false }),
     supabase
       .from('cofres')
-      .select('id,nome,tipo,cor,icone,saldo_atual')
+      .select('id,nome,tipo,cor,icone,saldo_atual,user_id,saldo_inicial,ativo,ordem,created_at,updated_at')
       .eq('user_id', user!.id)
       .eq('ativo', true)
       .neq('tipo', 'cartao'),
