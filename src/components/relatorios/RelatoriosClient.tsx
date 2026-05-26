@@ -1,12 +1,11 @@
 'use client'
-import React, { useState, useMemo, useCallback } from 'react'
+import React, { useState, useMemo } from 'react'
 import type { Categoria, Cofre } from '@/types'
 import { formatMoeda, formatMoedaCurto, nomeMes, CORES_TIPO, LABELS_TIPO } from '@/lib/utils'
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell,
 } from 'recharts'
-import { api } from '@/lib/api'
 
 interface LancSimples {
   id: string
@@ -32,20 +31,35 @@ function parseAnoMes(data: string) {
   return { ano: parseInt(ano), mes: parseInt(mes) }
 }
 
-export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cofres, categorias }: Props) {
+// Label customizado para o PieChart — só mostra se fatia > 5%
+function PieLabel({ cx, cy, midAngle, innerRadius, outerRadius, percent, nome }: any) {
+  if (percent < 0.05) return null
+  const RADIAN = Math.PI / 180
+  const radius = innerRadius + (outerRadius - innerRadius) * 0.5
+  const x = cx + radius * Math.cos(-midAngle * RADIAN)
+  const y = cy + radius * Math.sin(-midAngle * RADIAN)
+  return (
+    <text x={x} y={y} fill="#05080f" textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700}>
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  )
+}
+
+export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cofres: cofresIniciais, categorias }: Props) {
   const [lancamentos, setLancamentos] = useState(lancamentosIniciais)
+  const [cofresState, setCofresState] = useState(cofresIniciais)
   const [abaSel, setAbaSel] = useState<'fluxo' | 'categorias' | 'cofres'>('fluxo')
   const [atualizando, setAtualizando] = useState(false)
 
-  // Atualiza automaticamente ao montar para garantir dados frescos
   React.useEffect(() => { atualizar() }, [])
 
   async function atualizar() {
     setAtualizando(true)
     try {
       const res = await fetch('/api/v1/relatorios')
-      const { lancamentos: novos } = await res.json()
-      if (novos) setLancamentos(novos)
+      const json = await res.json()
+      if (json.lancamentos) setLancamentos(json.lancamentos)
+      if (json.cofres) setCofresState(json.cofres)
     } catch { }
     finally { setAtualizando(false) }
   }
@@ -66,7 +80,8 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
     const mapa: Record<string, { nome: string; icone: string; valor: number }> = {}
     lancamentos.filter(l => l.natureza === 'saida').forEach(l => {
       const key = l.categoria_id || 'outros'
-      if (!mapa[key]) mapa[key] = { nome: (l.categoria as any)?.nome || 'Outros', icone: (l.categoria as any)?.icone || '🔁', valor: 0 }
+      const cat = l.categoria as any
+      if (!mapa[key]) mapa[key] = { nome: cat?.nome || 'Outros', icone: cat?.icone || '🔁', valor: 0 }
       mapa[key].valor += l.valor
     })
     return Object.values(mapa).sort((a, b) => b.valor - a.valor)
@@ -83,11 +98,16 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
   }, [lancamentos])
 
   const tooltipStyle = { background: '#0d1220', border: '1px solid #1a2540', borderRadius: 8, fontSize: 12 }
+
   const ABAS = [
     { id: 'fluxo', label: '📈 Fluxo Mensal' },
     { id: 'categorias', label: '🗂 Por Categoria' },
     { id: 'cofres', label: '🏦 Por Cofre' },
   ] as const
+
+  const vazio = (msg: string) => (
+    <div style={{ textAlign: 'center', padding: '40px 0', color: '#5a7aa8', fontSize: 13 }}>{msg}</div>
+  )
 
   return (
     <div style={{ padding: 32, maxWidth: 1200 }}>
@@ -98,10 +118,12 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
           <div style={{ fontSize: 13, color: '#5a7aa8', marginTop: 4 }}>Últimos 6 meses</div>
         </div>
         <button onClick={atualizar} disabled={atualizando} style={{ padding: '10px 20px', borderRadius: 12, background: '#00d4ff22', border: '1px solid #00d4ff44', color: '#00d4ff', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
-          {atualizando ? '⟳ Atualizando...' : '⟳ Atualizar dados'}
+          <span style={{ display: 'inline-block', animation: atualizando ? 'spin 1s linear infinite' : 'none' }}>⟳</span>
+          {atualizando ? 'Atualizando...' : 'Atualizar dados'}
         </button>
       </div>
 
+      {/* KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
         {[
           { label: 'Total recebido', valor: formatMoeda(totalReceitas), cor: '#00e5a0' },
@@ -115,6 +137,7 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
         ))}
       </div>
 
+      {/* Abas */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
         {ABAS.map(a => (
           <button key={a.id} onClick={() => setAbaSel(a.id)} style={{ padding: '8px 18px', borderRadius: 20, cursor: 'pointer', background: abaSel === a.id ? '#00d4ff22' : '#0d1220', border: `1px solid ${abaSel === a.id ? '#00d4ff60' : '#1a2540'}`, color: abaSel === a.id ? '#00d4ff' : '#5a7aa8', fontSize: 13 }}>
@@ -123,13 +146,12 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
         ))}
       </div>
 
+      {/* Fluxo */}
       {abaSel === 'fluxo' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
             <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 20 }}>Receitas × Gastos por Mês</div>
-            {porMes.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 32, color: '#5a7aa8' }}>Nenhum lançamento no período</div>
-            ) : (
+            {porMes.length === 0 ? vazio('Nenhum lançamento no período') : (
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={porMes} barCategoryGap="30%">
                   <CartesianGrid strokeDasharray="3 3" stroke="#1a2540" />
@@ -159,7 +181,7 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
             <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
               <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Gastos por Forma de Pagamento</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {porTipo.map((t, i) => (
+                {porTipo.map((t) => (
                   <div key={t.tipo}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5, fontSize: 12 }}>
                       <span style={{ color: '#8ba4c8' }}><span style={{ color: CORES_TIPO[t.tipo] || '#64748B' }}>●</span> {t.label}</span>
@@ -176,38 +198,48 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
         </div>
       )}
 
+      {/* Categorias */}
       {abaSel === 'categorias' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: 16 }}>
           <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
             <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Distribuição</div>
-            {porCategoria.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 32, color: '#5a7aa8' }}>Sem gastos no período</div>
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
+            {porCategoria.length === 0 ? vazio('Sem gastos no período') : (
+              <ResponsiveContainer width="100%" height={280}>
                 <PieChart>
-                  <Pie data={porCategoria.slice(0, 8)} cx="50%" cy="50%" innerRadius={55} outerRadius={100} paddingAngle={2} dataKey="valor">
+                  <Pie
+                    data={porCategoria.slice(0, 8)}
+                    cx="50%" cy="50%"
+                    innerRadius={60} outerRadius={110}
+                    paddingAngle={2}
+                    dataKey="valor"
+                    nameKey="nome"
+                    labelLine={false}
+                    label={PieLabel}
+                  >
                     {porCategoria.slice(0, 8).map((_, i) => <Cell key={i} fill={CORES_GRAFICOS[i % CORES_GRAFICOS.length]} />)}
                   </Pie>
-                  <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatMoeda(v)} />
+                  <Tooltip contentStyle={tooltipStyle} formatter={(v: number, _: any, props: any) => [formatMoeda(v), props.payload?.nome]} />
                 </PieChart>
               </ResponsiveContainer>
             )}
           </div>
           <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
             <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Ranking de Gastos</div>
-            {porCategoria.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 32, color: '#5a7aa8' }}>Sem dados</div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {porCategoria.length === 0 ? vazio('Sem dados') : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {porCategoria.map((c, i) => (
                   <div key={i}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5, fontSize: 13 }}>
-                      <span style={{ color: '#8ba4c8' }}>{c.icone} {c.nome}</span>
-                      <span style={{ fontWeight: 600 }}>{formatMoeda(c.valor)}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 13 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: CORES_GRAFICOS[i % CORES_GRAFICOS.length], flexShrink: 0, display: 'inline-block' }} />
+                        <span style={{ color: '#e8f0ff' }}>{c.icone} {c.nome}</span>
+                      </span>
+                      <span style={{ fontWeight: 700, color: '#e8f0ff' }}>{formatMoeda(c.valor)}</span>
                     </div>
-                    <div style={{ height: 5, background: '#1a2540', borderRadius: 4, overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: `${totalGastos > 0 ? (c.valor / totalGastos * 100) : 0}%`, background: CORES_GRAFICOS[i % CORES_GRAFICOS.length], borderRadius: 4 }} />
+                    <div style={{ height: 6, background: '#1a2540', borderRadius: 4, overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${totalGastos > 0 ? (c.valor / totalGastos * 100) : 0}%`, background: CORES_GRAFICOS[i % CORES_GRAFICOS.length], borderRadius: 4, transition: 'width 0.4s ease' }} />
                     </div>
+                    <div style={{ fontSize: 11, color: '#5a7aa8', marginTop: 3 }}>{totalGastos > 0 ? Math.round(c.valor / totalGastos * 100) : 0}% do total</div>
                   </div>
                 ))}
               </div>
@@ -216,10 +248,11 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
         </div>
       )}
 
+      {/* Cofres */}
       {abaSel === 'cofres' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
-            {cofres.map((c) => (
+            {cofresState.map((c) => (
               <div key={c.id} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 20 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
                   <div style={{ width: 36, height: 36, borderRadius: 10, background: (c.cor || '#00d4ff') + '20', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>{c.icone}</div>
@@ -232,18 +265,50 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
               </div>
             ))}
           </div>
-          {cofres.filter(c => c.saldo_atual > 0).length > 0 && (
+
+          {cofresState.filter(c => c.saldo_atual > 0).length > 0 && (
             <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
-              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Distribuição do Patrimônio</div>
-              <ResponsiveContainer width="100%" height={240}>
-                <PieChart>
-                  <Pie data={cofres.filter(c => c.saldo_atual > 0)} dataKey="saldo_atual" nameKey="nome" cx="50%" cy="50%" outerRadius={100} paddingAngle={2}>
-                    {cofres.filter(c => c.saldo_atual > 0).map((c, i) => <Cell key={i} fill={c.cor || CORES_GRAFICOS[i % CORES_GRAFICOS.length]} />)}
-                  </Pie>
-                  <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatMoeda(v)} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                </PieChart>
-              </ResponsiveContainer>
+              <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 20 }}>Distribuição do Patrimônio</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
+                <ResponsiveContainer width={260} height={260}>
+                  <PieChart>
+                    <Pie
+                      data={cofresState.filter(c => c.saldo_atual > 0)}
+                      dataKey="saldo_atual"
+                      nameKey="nome"
+                      cx="50%" cy="50%"
+                      innerRadius={65} outerRadius={120}
+                      paddingAngle={3}
+                      labelLine={false}
+                      label={PieLabel}
+                    >
+                      {cofresState.filter(c => c.saldo_atual > 0).map((c, i) => (
+                        <Cell key={i} fill={c.cor || CORES_GRAFICOS[i % CORES_GRAFICOS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatMoeda(v)} />
+                  </PieChart>
+                </ResponsiveContainer>
+                {/* Legenda lateral */}
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {cofresState.filter(c => c.saldo_atual > 0).map((c, i) => {
+                    const total = cofresState.filter(x => x.saldo_atual > 0).reduce((a, x) => a + x.saldo_atual, 0)
+                    const pct = total > 0 ? Math.round(c.saldo_atual / total * 100) : 0
+                    return (
+                      <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ width: 12, height: 12, borderRadius: 3, background: c.cor || CORES_GRAFICOS[i % CORES_GRAFICOS.length], flexShrink: 0 }} />
+                          <span style={{ fontSize: 13, color: '#e8f0ff' }}>{c.icone} {c.nome}</span>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: c.cor || CORES_GRAFICOS[i % CORES_GRAFICOS.length] }}>{formatMoeda(c.saldo_atual)}</div>
+                          <div style={{ fontSize: 11, color: '#5a7aa8' }}>{pct}%</div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
             </div>
           )}
         </div>
