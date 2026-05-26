@@ -65,8 +65,8 @@ export default function AssistenteIA({ cofres, categorias, onClose, onSalvo }: P
         }
         addMsg({ de: 'ia', texto: data.pergunta || 'Pode me dar mais informações?' })
       }
-    } catch {
-      addMsg({ de: 'ia', texto: 'Não consegui entender. Tente de novo.' })
+    } catch (err: any) {
+      addMsg({ de: 'ia', texto: `Erro: ${err?.message || 'desconhecido'}` })
     } finally {
       setLoading(false)
     }
