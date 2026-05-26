@@ -60,7 +60,7 @@ REGRAS:
 - Se faltar o cofre e não houver na lista, status=incompleto, campo_faltando="cofre_origem", pergunta clara.
 - Responda SÓ o JSON.`
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' })
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' })
     const result = await model.generateContent(prompt)
     const texto = result.response.text().trim()
     const limpo = texto.replace(/```json/gi, '').replace(/```/g, '').trim()
