@@ -8,7 +8,8 @@ export async function GET() {
 
   const hoje = new Date()
   const seisAtras = new Date(hoje.getFullYear(), hoje.getMonth() - 5, 1)
-  const inicio = seisAtras.toISOString().split('T')[0]
+  // Usa ano atual para evitar dados com data errada de anos anteriores
+  const inicio = `${hoje.getFullYear() - 1}-01-01`
 
   const [lancRes, cofresRes] = await Promise.all([
     supabase
