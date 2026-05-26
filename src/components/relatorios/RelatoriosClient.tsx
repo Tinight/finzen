@@ -37,14 +37,15 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
   const [abaSel, setAbaSel] = useState<'fluxo' | 'categorias' | 'cofres'>('fluxo')
   const [atualizando, setAtualizando] = useState(false)
 
+  // Atualiza automaticamente ao montar para garantir dados frescos
+  React.useEffect(() => { atualizar() }, [])
+
   async function atualizar() {
     setAtualizando(true)
     try {
-      const hoje = new Date()
-      const seisAtras = new Date(hoje.getFullYear(), hoje.getMonth() - 5, 1)
-      const { lancamentos: novos } = await api.listarLancamentos({ limit: 500 })
-      const inicio = seisAtras.toISOString().split('T')[0]
-      setLancamentos(novos.filter((l: LancSimples) => l.data_lancamento >= inicio))
+      const res = await fetch('/api/v1/relatorios')
+      const { lancamentos: novos } = await res.json()
+      if (novos) setLancamentos(novos)
     } catch { }
     finally { setAtualizando(false) }
   }
