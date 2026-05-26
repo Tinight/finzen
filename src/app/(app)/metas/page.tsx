@@ -1,15 +1,40 @@
+import { createClient } from '@/lib/supabase/server'
+import MetasClient from '@/components/metas/MetasClient'
+
 export const dynamic = 'force-dynamic'
 
-export default function MetasPage() {
+export default async function MetasPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  const hoje = new Date()
+  const inicioMes = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-01`
+
+  const [metasRes, lancRes, catsRes] = await Promise.all([
+    supabase
+      .from('metas')
+      .select('*, categoria:categorias(id,nome,icone,cor)')
+      .eq('user_id', user!.id)
+      .eq('ativo', true)
+      .order('created_at', { ascending: false }),
+    // Lançamentos do mês para calcular progresso
+    supabase
+      .from('lancamentos')
+      .select('valor,natureza,categoria_id,data_lancamento')
+      .eq('user_id', user!.id)
+      .gte('data_lancamento', inicioMes),
+    supabase
+      .from('categorias')
+      .select('*')
+      .or(`user_id.is.null,user_id.eq.${user!.id}`)
+      .eq('ativo', true),
+  ])
+
   return (
-    <div style={{ padding: 32 }}>
-      <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Metas</div>
-      <div style={{ fontSize: 28, fontWeight: 800, marginBottom: 24 }}>Metas</div>
-      <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 48, textAlign: 'center', color: '#5a7aa8' }}>
-        <div style={{ fontSize: 40, marginBottom: 16 }}>🎯</div>
-        <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Em construção</div>
-        <div style={{ fontSize: 13 }}>Este módulo está sendo desenvolvido</div>
-      </div>
-    </div>
+    <MetasClient
+      metasIniciais={metasRes.data || []}
+      lancamentosMes={lancRes.data || []}
+      categorias={catsRes.data || []}
+    />
   )
 }

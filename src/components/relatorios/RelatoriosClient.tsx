@@ -1,0 +1,230 @@
+'use client'
+import React, { useState, useMemo } from 'react'
+import type { Categoria, Cofre } from '@/types'
+import { formatMoeda, formatMoedaCurto, nomeMes, CORES_TIPO, LABELS_TIPO } from '@/lib/utils'
+import {
+  ResponsiveContainer, LineChart, Line, BarChart, Bar,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell,
+} from 'recharts'
+
+interface LancSimples {
+  id: string
+  valor: number
+  natureza: string
+  tipo_movimento: string
+  data_lancamento: string
+  categoria_id?: string
+  categoria?: Partial<Categoria> | null
+  cofre_origem?: { id: string; nome: string; tipo: string } | null
+}
+
+interface Props {
+  lancamentos: LancSimples[]
+  cofres: Cofre[]
+  categorias: Categoria[]
+}
+
+const CORES_GRAFICOS = ['#00D4FF', '#9B6DFF', '#FF9F43', '#00E5A0', '#FFD166', '#FF4060', '#38BDF8', '#F472B6']
+
+function parseAnoMes(data: string) {
+  const [ano, mes] = data.split('-')
+  return { ano: parseInt(ano), mes: parseInt(mes) }
+}
+
+export default function RelatoriosClient({ lancamentos, cofres, categorias }: Props) {
+  const [abaSel, setAbaSel] = useState<'fluxo' | 'categorias' | 'cofres'>('fluxo')
+
+  // Agrupa lançamentos por mês
+  const porMes = useMemo(() => {
+    const mapa: Record<string, { label: string; receitas: number; gastos: number; saldo: number }> = {}
+    lancamentos.forEach(l => {
+      const { ano, mes } = parseAnoMes(l.data_lancamento)
+      const key = `${ano}-${String(mes).padStart(2, '0')}`
+      if (!mapa[key]) mapa[key] = { label: `${nomeMes(mes).slice(0, 3)}/${String(ano).slice(2)}`, receitas: 0, gastos: 0, saldo: 0 }
+      if (l.natureza === 'entrada') mapa[key].receitas += l.valor
+      if (l.natureza === 'saida') mapa[key].gastos += l.valor
+    })
+    return Object.entries(mapa).sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => ({ ...v, saldo: v.receitas - v.gastos }))
+  }, [lancamentos])
+
+  // Gastos por categoria (todos os períodos)
+  const porCategoria = useMemo(() => {
+    const mapa: Record<string, { nome: string; icone: string; valor: number }> = {}
+    lancamentos.filter(l => l.natureza === 'saida').forEach(l => {
+      const key = l.categoria_id || 'outros'
+      if (!mapa[key]) mapa[key] = { nome: l.categoria?.nome || 'Outros', icone: l.categoria?.icone || '🔁', valor: 0 }
+      mapa[key].valor += l.valor
+    })
+    return Object.values(mapa).sort((a, b) => b.valor - a.valor)
+  }, [lancamentos])
+
+  const totalGastos = lancamentos.filter(l => l.natureza === 'saida').reduce((a, l) => a + l.valor, 0)
+  const totalReceitas = lancamentos.filter(l => l.natureza === 'entrada').reduce((a, l) => a + l.valor, 0)
+  const saldoPeriodo = totalReceitas - totalGastos
+
+  // Gastos por tipo de movimento
+  const porTipo = useMemo(() => {
+    const mapa: Record<string, number> = {}
+    lancamentos.filter(l => l.natureza === 'saida').forEach(l => {
+      mapa[l.tipo_movimento] = (mapa[l.tipo_movimento] || 0) + l.valor
+    })
+    return Object.entries(mapa).map(([tipo, valor]) => ({ tipo, valor, label: LABELS_TIPO[tipo] || tipo })).sort((a, b) => b.valor - a.valor)
+  }, [lancamentos])
+
+  const tooltipStyle = { background: '#0d1220', border: '1px solid #1a2540', borderRadius: 8, fontSize: 12 }
+
+  const ABAS = [
+    { id: 'fluxo', label: '📈 Fluxo Mensal' },
+    { id: 'categorias', label: '🗂 Por Categoria' },
+    { id: 'cofres', label: '🏦 Por Cofre' },
+  ] as const
+
+  return (
+    <div style={{ padding: 32, maxWidth: 1200 }}>
+      <div style={{ marginBottom: 28 }}>
+        <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Relatórios</div>
+        <div style={{ fontSize: 28, fontWeight: 800 }}>Análise Financeira</div>
+        <div style={{ fontSize: 13, color: '#5a7aa8', marginTop: 4 }}>Últimos 6 meses</div>
+      </div>
+
+      {/* KPIs resumo */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+        {[
+          { label: 'Total recebido', valor: formatMoeda(totalReceitas), cor: '#00e5a0' },
+          { label: 'Total gasto', valor: formatMoeda(totalGastos), cor: '#ff4060' },
+          { label: 'Saldo do período', valor: formatMoeda(saldoPeriodo), cor: saldoPeriodo >= 0 ? '#00d4ff' : '#ff4060' },
+        ].map((k, i) => (
+          <div key={i} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 14, padding: '18px 20px' }}>
+            <div style={{ fontSize: 11, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>{k.label}</div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: k.cor }}>{k.valor}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Abas */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+        {ABAS.map(a => (
+          <button key={a.id} onClick={() => setAbaSel(a.id)} style={{ padding: '8px 18px', borderRadius: 20, cursor: 'pointer', background: abaSel === a.id ? '#00d4ff22' : '#0d1220', border: `1px solid ${abaSel === a.id ? '#00d4ff60' : '#1a2540'}`, color: abaSel === a.id ? '#00d4ff' : '#5a7aa8', fontSize: 13 }}>
+            {a.label}
+          </button>
+        ))}
+      </div>
+
+      {/* ABA: Fluxo Mensal */}
+      {abaSel === 'fluxo' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 20 }}>Receitas × Gastos por Mês</div>
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={porMes} barCategoryGap="30%">
+                <CartesianGrid strokeDasharray="3 3" stroke="#1a2540" />
+                <XAxis dataKey="label" tick={{ fill: '#5a7aa8', fontSize: 11 }} />
+                <YAxis tickFormatter={formatMoedaCurto} tick={{ fill: '#5a7aa8', fontSize: 11 }} />
+                <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatMoeda(v)} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="receitas" name="Receitas" fill="#00e5a0" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="gastos" name="Gastos" fill="#ff4060" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 20 }}>Saldo Mensal (Receitas − Gastos)</div>
+            <ResponsiveContainer width="100%" height={200}>
+              <LineChart data={porMes}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1a2540" />
+                <XAxis dataKey="label" tick={{ fill: '#5a7aa8', fontSize: 11 }} />
+                <YAxis tickFormatter={formatMoedaCurto} tick={{ fill: '#5a7aa8', fontSize: 11 }} />
+                <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatMoeda(v)} />
+                <Line type="monotone" dataKey="saldo" name="Saldo" stroke="#00d4ff" strokeWidth={2} dot={{ fill: '#00d4ff', r: 4 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Gastos por tipo de movimento */}
+          <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Gastos por Forma de Pagamento</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {porTipo.map((t, i) => (
+                <div key={t.tipo}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5, fontSize: 12 }}>
+                    <span style={{ color: '#8ba4c8' }}><span style={{ color: CORES_TIPO[t.tipo] || '#64748B' }}>●</span> {t.label}</span>
+                    <span style={{ fontWeight: 600 }}>{formatMoeda(t.valor)} <span style={{ color: '#5a7aa8', fontWeight: 400 }}>({totalGastos > 0 ? Math.round(t.valor / totalGastos * 100) : 0}%)</span></span>
+                  </div>
+                  <div style={{ height: 6, background: '#1a2540', borderRadius: 4, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${totalGastos > 0 ? (t.valor / totalGastos * 100) : 0}%`, background: CORES_TIPO[t.tipo] || '#64748B', borderRadius: 4 }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ABA: Categorias */}
+      {abaSel === 'categorias' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: 16 }}>
+          <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Distribuição de Gastos</div>
+            <ResponsiveContainer width="100%" height={260}>
+              <PieChart>
+                <Pie data={porCategoria.slice(0, 8)} cx="50%" cy="50%" innerRadius={55} outerRadius={100} paddingAngle={2} dataKey="valor">
+                  {porCategoria.slice(0, 8).map((_, i) => <Cell key={i} fill={CORES_GRAFICOS[i % CORES_GRAFICOS.length]} />)}
+                </Pie>
+                <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatMoeda(v)} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Ranking de Gastos</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {porCategoria.map((c, i) => (
+                <div key={i}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5, fontSize: 13 }}>
+                    <span style={{ color: '#8ba4c8' }}>{c.icone} {c.nome}</span>
+                    <span style={{ fontWeight: 600 }}>{formatMoeda(c.valor)}</span>
+                  </div>
+                  <div style={{ height: 5, background: '#1a2540', borderRadius: 4, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${totalGastos > 0 ? (c.valor / totalGastos * 100) : 0}%`, background: CORES_GRAFICOS[i % CORES_GRAFICOS.length], borderRadius: 4 }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ABA: Cofres */}
+      {abaSel === 'cofres' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
+            {cofres.map((c, i) => (
+              <div key={c.id} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 20 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: (c.cor || '#00d4ff') + '20', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>{c.icone}</div>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>{c.nome}</div>
+                    <div style={{ fontSize: 11, color: '#5a7aa8', textTransform: 'capitalize' }}>{c.tipo}</div>
+                  </div>
+                </div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: c.saldo_atual >= 0 ? (c.cor || '#00d4ff') : '#ff4060' }}>{formatMoeda(c.saldo_atual)}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Distribuição do Patrimônio</div>
+            <ResponsiveContainer width="100%" height={240}>
+              <PieChart>
+                <Pie data={cofres.filter(c => c.saldo_atual > 0)} dataKey="saldo_atual" nameKey="nome" cx="50%" cy="50%" outerRadius={100} paddingAngle={2}>
+                  {cofres.filter(c => c.saldo_atual > 0).map((c, i) => <Cell key={i} fill={c.cor || CORES_GRAFICOS[i % CORES_GRAFICOS.length]} />)}
+                </Pie>
+                <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatMoeda(v)} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,15 +1,33 @@
+import { createClient } from '@/lib/supabase/server'
+import RelatoriosClient from '@/components/relatorios/RelatoriosClient'
+
 export const dynamic = 'force-dynamic'
 
-export default function RelatóriosPage() {
+export default async function RelatoriosPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  // Busca últimos 6 meses de lançamentos
+  const hoje = new Date()
+  const seisAtras = new Date(hoje.getFullYear(), hoje.getMonth() - 5, 1)
+  const inicio = seisAtras.toISOString().split('T')[0]
+
+  const [lancRes, cofresRes, catsRes] = await Promise.all([
+    supabase
+      .from('lancamentos')
+      .select('id,valor,natureza,tipo_movimento,data_lancamento,categoria_id,categoria:categorias(id,nome,icone,cor),cofre_origem:cofres!cofre_origem_id(id,nome,tipo)')
+      .eq('user_id', user!.id)
+      .gte('data_lancamento', inicio)
+      .order('data_lancamento', { ascending: true }),
+    supabase.from('cofres').select('id,nome,tipo,saldo_atual,cor,icone').eq('user_id', user!.id).eq('ativo', true),
+    supabase.from('categorias').select('*').or(`user_id.is.null,user_id.eq.${user!.id}`),
+  ])
+
   return (
-    <div style={{ padding: 32 }}>
-      <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Relatórios</div>
-      <div style={{ fontSize: 28, fontWeight: 800, marginBottom: 24 }}>Relatórios</div>
-      <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 48, textAlign: 'center', color: '#5a7aa8' }}>
-        <div style={{ fontSize: 40, marginBottom: 16 }}>📊</div>
-        <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Em construção</div>
-        <div style={{ fontSize: 13 }}>Este módulo está sendo desenvolvido</div>
-      </div>
-    </div>
+    <RelatoriosClient
+      lancamentos={lancRes.data || []}
+      cofres={cofresRes.data || []}
+      categorias={catsRes.data || []}
+    />
   )
 }
