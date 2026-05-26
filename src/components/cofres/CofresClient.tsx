@@ -7,6 +7,8 @@ import { api } from '@/lib/api'
 export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre[] }) {
   const [cofres, setCofres] = useState<Cofre[]>(cofresIniciais)
   const [showForm, setShowForm] = useState(false)
+  const [editando, setEditando] = useState<Cofre | null>(null)
+  const [excluindo, setExcluindo] = useState<string | null>(null)
   const [tipo, setTipo] = useState<TipoCofre>('banco')
   const [nome, setNome] = useState('')
   const [saldo, setSaldo] = useState('')
@@ -27,22 +29,56 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
     { tipo: 'dinheiro', label: 'Dinheiro Físico', cor: '#ffd166' },
   ] as const
 
+  function abrirNovo() {
+    setEditando(null)
+    setTipo('banco'); setNome(''); setSaldo(''); setLimite(''); setVenc(''); setFecha('')
+    setErro('')
+    setShowForm(true)
+  }
+
+  function abrirEditar(c: Cofre) {
+    setEditando(c)
+    setTipo(c.tipo)
+    setNome(c.nome)
+    setSaldo(String(c.saldo_inicial))
+    const det = getCartaoDetalhe(c)
+    if (det) {
+      setLimite(String(det.limite_total))
+      setVenc(String(det.dia_vencimento))
+      setFecha(String(det.dia_fechamento))
+    }
+    setErro('')
+    setShowForm(true)
+  }
+
   async function salvar(e: React.FormEvent) {
     e.preventDefault()
-    setLoading(true)
-    setErro('')
+    setLoading(true); setErro('')
     try {
-      const { cofre } = await api.criarCofre({
-        nome, tipo,
-        saldo_inicial: parseFloat(saldo) || 0,
-        icone: ICONES_COFRE[tipo],
-        limite_total: tipo === 'cartao' ? parseFloat(limite) : undefined,
-        dia_vencimento: tipo === 'cartao' ? parseInt(venc) : undefined,
-        dia_fechamento: tipo === 'cartao' ? parseInt(fecha) : undefined,
-      })
-      setCofres(prev => [...prev, cofre])
+      if (editando) {
+        const det = getCartaoDetalhe(editando)
+        const { cofre } = await api.editarCofre({
+          id: editando.id,
+          nome,
+          cor: editando.cor,
+          icone: editando.icone,
+          limite_total: tipo === 'cartao' ? parseFloat(limite) : undefined,
+          dia_vencimento: tipo === 'cartao' ? parseInt(venc) : undefined,
+          dia_fechamento: tipo === 'cartao' ? parseInt(fecha) : undefined,
+        })
+        setCofres(prev => prev.map(c => c.id === cofre.id ? { ...c, ...cofre } : c))
+      } else {
+        const { cofre } = await api.criarCofre({
+          nome, tipo,
+          saldo_inicial: parseFloat(saldo) || 0,
+          icone: ICONES_COFRE[tipo],
+          limite_total: tipo === 'cartao' ? parseFloat(limite) : undefined,
+          dia_vencimento: tipo === 'cartao' ? parseInt(venc) : undefined,
+          dia_fechamento: tipo === 'cartao' ? parseInt(fecha) : undefined,
+        })
+        setCofres(prev => [...prev, cofre])
+      }
       setShowForm(false)
-      setNome(''); setSaldo(''); setLimite(''); setVenc(''); setFecha('')
     } catch (err: any) {
       setErro(err.message)
     } finally {
@@ -50,14 +86,21 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
     }
   }
 
-  const S: React.CSSProperties = {
-    width: '100%', padding: '11px 14px', background: '#111827',
-    border: '1px solid #1a2540', borderRadius: 10, color: '#e8f0ff', fontSize: 13,
+  async function handleExcluir(id: string) {
+    setLoading(true)
+    try {
+      await api.excluirCofre(id)
+      setCofres(prev => prev.filter(c => c.id !== id))
+      setExcluindo(null)
+    } catch (err: any) {
+      alert('Erro ao excluir: ' + err.message)
+    } finally {
+      setLoading(false)
+    }
   }
-  const L: React.CSSProperties = {
-    fontSize: 11, color: '#5a7aa8', display: 'block', marginBottom: 6,
-    textTransform: 'uppercase', letterSpacing: 0.8,
-  }
+
+  const S: React.CSSProperties = { width: '100%', padding: '11px 14px', background: '#111827', border: '1px solid #1a2540', borderRadius: 10, color: '#e8f0ff', fontSize: 13 }
+  const L: React.CSSProperties = { fontSize: 11, color: '#5a7aa8', display: 'block', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8 }
 
   return (
     <div style={{ padding: 32, maxWidth: 900 }}>
@@ -66,7 +109,7 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
           <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Cofres</div>
           <div style={{ fontSize: 28, fontWeight: 800 }}>Onde está cada real</div>
         </div>
-        <button onClick={() => setShowForm(true)} style={{ padding: '10px 20px', borderRadius: 12, border: 'none', background: '#00d4ff', color: '#05080f', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>+ Novo cofre</button>
+        <button onClick={abrirNovo} style={{ padding: '10px 20px', borderRadius: 12, border: 'none', background: '#00d4ff', color: '#05080f', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>+ Novo cofre</button>
       </div>
 
       <div style={{ background: 'linear-gradient(135deg, #091428, #0d1f3c)', border: '1px solid #00d4ff22', borderRadius: 18, padding: '24px 28px', marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -90,8 +133,13 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
               {lista.map(c => {
                 const det = getCartaoDetalhe(c)
                 return (
-                  <div key={c.id} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 18 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
+                  <div key={c.id} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 18, position: 'relative' }}>
+                    {/* Ações */}
+                    <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 6 }}>
+                      <button onClick={() => abrirEditar(c)} style={{ width: 26, height: 26, borderRadius: 7, background: '#1a2540', border: '1px solid #223058', color: '#8ba4c8', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Editar">✏️</button>
+                      <button onClick={() => setExcluindo(c.id)} style={{ width: 26, height: 26, borderRadius: 7, background: '#ff406018', border: '1px solid #ff406030', color: '#ff6080', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Excluir">🗑</button>
+                    </div>
+                    <div style={{ marginBottom: 14 }}>
                       <div style={{ width: 40, height: 40, borderRadius: 12, background: (c.cor || g.cor) + '20', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>{c.icone}</div>
                     </div>
                     <div style={{ fontSize: 12, color: '#8ba4c8', marginBottom: 4 }}>{c.nome}</div>
@@ -123,40 +171,60 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
         </div>
       )}
 
+      {/* Modal criar/editar cofre */}
       {showForm && (
         <div style={{ position: 'fixed', inset: 0, background: '#00000088', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div style={{ width: '100%', maxWidth: 440, background: '#0d1220', border: '1px solid #1a2540', borderRadius: 20, padding: '28px 24px', maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 24 }}>
-              <div style={{ fontSize: 16, fontWeight: 700 }}>Novo Cofre</div>
+              <div style={{ fontSize: 16, fontWeight: 700 }}>{editando ? 'Editar Cofre' : 'Novo Cofre'}</div>
               <button onClick={() => setShowForm(false)} style={{ background: 'none', border: 'none', color: '#5a7aa8', fontSize: 20, cursor: 'pointer' }}>✕</button>
             </div>
             <form onSubmit={salvar} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <label style={L}>Tipo</label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-                  {(['banco', 'cartao', 'corretora', 'dinheiro'] as const).map(t => (
-                    <button key={t} type="button" onClick={() => setTipo(t)} style={{ padding: 10, borderRadius: 10, border: `1px solid ${tipo === t ? '#00d4ff60' : '#1a2540'}`, background: tipo === t ? '#00d4ff18' : '#111827', color: tipo === t ? '#00d4ff' : '#8ba4c8', fontSize: 12, cursor: 'pointer' }}>
-                      {ICONES_COFRE[t]} {LABELS_COFRE[t]}
-                    </button>
-                  ))}
+              {!editando && (
+                <div>
+                  <label style={L}>Tipo</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+                    {(['banco', 'cartao', 'corretora', 'dinheiro'] as const).map(t => (
+                      <button key={t} type="button" onClick={() => setTipo(t)} style={{ padding: 10, borderRadius: 10, border: `1px solid ${tipo === t ? '#00d4ff60' : '#1a2540'}`, background: tipo === t ? '#00d4ff18' : '#111827', color: tipo === t ? '#00d4ff' : '#8ba4c8', fontSize: 12, cursor: 'pointer' }}>
+                        {ICONES_COFRE[t]} {LABELS_COFRE[t]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
               <div><label style={L}>Nome</label><input value={nome} onChange={e => setNome(e.target.value)} required placeholder={tipo === 'banco' ? 'Bradesco C/C' : tipo === 'cartao' ? 'Nubank' : tipo === 'corretora' ? 'XP' : 'Carteira'} style={S} /></div>
-              <div><label style={L}>Saldo atual</label><input value={saldo} onChange={e => setSaldo(e.target.value)} type="number" step="0.01" placeholder="0,00" style={S} /></div>
+              {!editando && (
+                <div><label style={L}>Saldo atual</label><input value={saldo} onChange={e => setSaldo(e.target.value)} type="number" step="0.01" placeholder="0,00" style={S} /></div>
+              )}
               {tipo === 'cartao' && (
                 <>
-                  <div><label style={L}>Limite total</label><input value={limite} onChange={e => setLimite(e.target.value)} type="number" step="0.01" required placeholder="5000,00" style={S} /></div>
+                  <div><label style={L}>Limite total</label><input value={limite} onChange={e => setLimite(e.target.value)} type="number" step="0.01" required={!editando} placeholder="5000,00" style={S} /></div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                    <div><label style={L}>Dia vencimento</label><input value={venc} onChange={e => setVenc(e.target.value)} type="number" min="1" max="31" required placeholder="5" style={S} /></div>
-                    <div><label style={L}>Dia fechamento</label><input value={fecha} onChange={e => setFecha(e.target.value)} type="number" min="1" max="31" required placeholder="28" style={S} /></div>
+                    <div><label style={L}>Dia vencimento</label><input value={venc} onChange={e => setVenc(e.target.value)} type="number" min="1" max="31" placeholder="5" style={S} /></div>
+                    <div><label style={L}>Dia fechamento</label><input value={fecha} onChange={e => setFecha(e.target.value)} type="number" min="1" max="31" placeholder="28" style={S} /></div>
                   </div>
                 </>
               )}
               {erro && <div style={{ background: '#ff406020', border: '1px solid #ff406040', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#ff6080' }}>{erro}</div>}
               <button type="submit" disabled={loading} style={{ padding: 13, borderRadius: 12, border: 'none', background: loading ? '#1a2540' : '#00d4ff', color: loading ? '#5a7aa8' : '#05080f', fontSize: 13, fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer', marginTop: 4 }}>
-                {loading ? 'Salvando...' : 'Salvar cofre'}
+                {loading ? 'Salvando...' : editando ? 'Salvar alterações' : 'Criar cofre'}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal confirmar exclusão cofre */}
+      {excluindo && (
+        <div style={{ position: 'fixed', inset: 0, background: '#00000088', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 28, maxWidth: 360, width: '90%', textAlign: 'center' }}>
+            <div style={{ fontSize: 32, marginBottom: 12 }}>⚠️</div>
+            <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Excluir cofre?</div>
+            <div style={{ fontSize: 13, color: '#5a7aa8', marginBottom: 24 }}>O cofre ficará inativo. Os lançamentos vinculados serão mantidos.</div>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button onClick={() => setExcluindo(null)} style={{ flex: 1, padding: 12, borderRadius: 10, background: '#1a2540', border: '1px solid #223058', color: '#8ba4c8', fontSize: 13, cursor: 'pointer' }}>Cancelar</button>
+              <button onClick={() => handleExcluir(excluindo)} disabled={loading} style={{ flex: 1, padding: 12, borderRadius: 10, background: '#ff406020', border: '1px solid #ff406060', color: '#ff6080', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>{loading ? 'Excluindo...' : 'Excluir'}</button>
+            </div>
           </div>
         </div>
       )}

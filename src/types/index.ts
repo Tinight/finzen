@@ -2,6 +2,9 @@ export type TipoCofre = 'banco' | 'cartao' | 'corretora' | 'dinheiro'
 export type TipoMovimento = 'pix' | 'debito' | 'credito' | 'dinheiro' | 'investimento' | 'transferencia' | 'receita'
 export type NaturezaLancamento = 'entrada' | 'saida' | 'transferencia'
 export type TipoCategoria = 'gasto' | 'receita' | 'investimento' | 'transferencia'
+export type TipoMeta = 'gasto' | 'investimento' | 'patrimonio' | 'poupanca'
+export type PeriodoMeta = 'mensal' | 'anual' | 'unico'
+export type TipoInvestimento = 'renda_fixa' | 'acoes' | 'fii' | 'tesouro' | 'cripto' | 'outro'
 
 export interface Cofre {
   id: string
@@ -56,6 +59,52 @@ export interface Lancamento {
   cofre_origem?: Partial<Cofre>
   cofre_destino?: Partial<Cofre>
   categoria?: Partial<Categoria>
+}
+
+export interface Meta {
+  id: string
+  user_id: string
+  tipo: TipoMeta
+  categoria_id?: string
+  descricao: string
+  valor_meta: number
+  periodo: PeriodoMeta
+  data_inicio: string
+  data_fim?: string
+  ativo: boolean
+  created_at: string
+  categoria?: Partial<Categoria>
+}
+
+export interface Investimento {
+  id: string
+  user_id: string
+  cofre_id: string
+  nome: string
+  ticker?: string
+  tipo: TipoInvestimento
+  quantidade: number
+  preco_medio?: number
+  saldo_atual: number
+  saldo_aportado: number
+  ativo: boolean
+  created_at: string
+  updated_at: string
+  cofre?: Partial<Cofre>
+  aportes?: Aporte[]
+}
+
+export interface Aporte {
+  id: string
+  user_id: string
+  investimento_id: string
+  lancamento_id?: string
+  cofre_origem_id: string
+  valor: number
+  quantidade?: number
+  preco_unitario?: number
+  data_aporte: string
+  created_at: string
 }
 
 export interface RespostaIA {

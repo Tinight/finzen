@@ -1,71 +1,122 @@
 'use client'
 import React, { useState, useMemo } from 'react'
 import type { Cofre, Lancamento, Categoria } from '@/types'
-import { formatMoeda, formatMoedaCurto, formatDataCurta, CORES_TIPO, LABELS_TIPO, mesAtual, nomeMes } from '@/lib/utils'
+import { formatMoeda, formatMoedaCurto, formatDataCurta, CORES_TIPO, LABELS_TIPO, nomeMes } from '@/lib/utils'
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts'
 import AssistenteIA from '@/components/ia/AssistenteIA'
 
-interface Props {
-  cofresIniciais: Cofre[]
-  lancamentosIniciais: Lancamento[]
-  categorias: Categoria[]
+interface LancamentoSimples {
+  id: string
+  valor: number
+  natureza: string
+  categoria_id?: string
+  categoria?: Partial<Categoria> | null
 }
 
-export default function DashboardClient({ cofresIniciais, lancamentosIniciais, categorias }: Props) {
+interface Props {
+  cofresIniciais: Cofre[]
+  lancamentosMes: LancamentoSimples[]
+  lancamentosRecentes: Lancamento[]
+  categorias: Categoria[]
+  mesAtualNum: number
+  anoAtual: number
+}
+
+export default function DashboardClient({
+  cofresIniciais,
+  lancamentosMes,
+  lancamentosRecentes,
+  categorias,
+  mesAtualNum,
+  anoAtual,
+}: Props) {
   const [cofres, setCofres] = useState(cofresIniciais)
-  const [lancamentos, setLancamentos] = useState(lancamentosIniciais)
+  const [recentes, setRecentes] = useState(lancamentosRecentes)
+  const [mesList, setMesList] = useState(lancamentosMes)
   const [showIA, setShowIA] = useState(false)
-  const { mes, ano } = mesAtual()
 
   const patrimonio = useMemo(() => cofres.reduce((a, c) => a + c.saldo_atual, 0), [cofres])
   const totalAtivos = useMemo(() => cofres.filter(c => c.saldo_atual > 0).reduce((a, c) => a + c.saldo_atual, 0), [cofres])
   const totalDividas = useMemo(() => Math.abs(cofres.filter(c => c.saldo_atual < 0).reduce((a, c) => a + c.saldo_atual, 0)), [cofres])
-  const receitas = useMemo(() => lancamentos.filter(l => l.natureza === 'entrada').reduce((a, l) => a + l.valor, 0), [lancamentos])
-  const gastos = useMemo(() => lancamentos.filter(l => l.natureza === 'saida').reduce((a, l) => a + l.valor, 0), [lancamentos])
+
+  // KPIs baseados nos lançamentos do mês atual (correto)
+  const receitas = useMemo(() => mesList.filter(l => l.natureza === 'entrada').reduce((a, l) => a + l.valor, 0), [mesList])
+  const gastos = useMemo(() => mesList.filter(l => l.natureza === 'saida').reduce((a, l) => a + l.valor, 0), [mesList])
   const taxaPoup = receitas > 0 ? Math.round(((receitas - gastos) / receitas) * 100) : 0
 
   const porCategoria = useMemo(() => {
     const mapa: Record<string, { categoria: Partial<Categoria> | null; valor: number }> = {}
-    lancamentos.filter(l => l.natureza === 'saida').forEach(l => {
+    mesList.filter(l => l.natureza === 'saida').forEach(l => {
       const key = l.categoria_id || 'outros'
       if (!mapa[key]) mapa[key] = { categoria: l.categoria || null, valor: 0 }
       mapa[key].valor += l.valor
     })
     return Object.values(mapa).sort((a, b) => b.valor - a.valor).slice(0, 5)
-  }, [lancamentos])
+  }, [mesList])
 
   const CORES = ['#00D4FF', '#9B6DFF', '#FF9F43', '#00E5A0', '#FFD166']
 
   const KPIs = [
-    { label: 'Patrimônio Líquido', valor: formatMoeda(patrimonio), cor: '#00d4ff', sub: 'total atual' },
-    { label: 'Total em Ativos', valor: formatMoeda(totalAtivos), cor: '#00e5a0', sub: 'contas + investimentos' },
-    { label: 'Dívidas Abertas', valor: formatMoeda(totalDividas), cor: '#ff4060', sub: 'cartões e financiamentos' },
+    { label: 'Patrimônio Líquido', valor: formatMoeda(patrimonio), cor: '#00d4ff', sub: 'saldo total dos cofres' },
+    { label: 'Receitas do Mês', valor: formatMoeda(receitas), cor: '#00e5a0', sub: nomeMes(mesAtualNum) },
+    { label: 'Gastos do Mês', valor: formatMoeda(gastos), cor: '#ff4060', sub: nomeMes(mesAtualNum) },
     { label: 'Taxa de Poupança', valor: `${taxaPoup}%`, cor: '#ff9f43', sub: 'do que entrou este mês' },
   ]
+
+  function handleSalvo(novo: Lancamento) {
+    // Adiciona nos recentes (limita a 10)
+    setRecentes(prev => [novo, ...prev].slice(0, 10))
+
+    // Adiciona nos lançamentos do mês (para recalcular KPIs)
+    const hoje = new Date()
+    const mesLanc = new Date(novo.data_lancamento + 'T00:00:00').getMonth() + 1
+    if (mesLanc === mesAtualNum) {
+      setMesList(prev => [...prev, { id: novo.id, valor: novo.valor, natureza: novo.natureza, categoria_id: novo.categoria_id, categoria: novo.categoria }])
+    }
+
+    // Atualiza saldo dos cofres localmente (trigger no banco faz o real)
+    setCofres(prev => prev.map(c => {
+      let novoSaldo = c.saldo_atual
+      if (novo.natureza === 'entrada' && c.id === novo.cofre_destino_id) novoSaldo += novo.valor
+      if (novo.natureza === 'saida' && c.id === novo.cofre_origem_id) novoSaldo -= novo.valor
+      if (novo.natureza === 'transferencia') {
+        if (c.id === novo.cofre_origem_id) novoSaldo -= novo.valor
+        if (c.id === novo.cofre_destino_id) novoSaldo += novo.valor
+      }
+      return novoSaldo !== c.saldo_atual ? { ...c, saldo_atual: novoSaldo } : c
+    }))
+
+    setShowIA(false)
+  }
 
   return (
     <div style={{ padding: 32, maxWidth: 1200 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28 }}>
         <div>
           <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Visão Geral</div>
-          <div style={{ fontSize: 28, fontWeight: 800 }}>{nomeMes(mes)} de {ano}</div>
+          <div style={{ fontSize: 28, fontWeight: 800 }}>{nomeMes(mesAtualNum)} de {anoAtual}</div>
         </div>
-        <button onClick={() => setShowIA(true)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', borderRadius: 12, background: '#00d4ff22', border: '1px solid #00d4ff44', color: '#00d4ff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+        <button
+          onClick={() => setShowIA(true)}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 20px', borderRadius: 12, background: '#00d4ff22', border: '1px solid #00d4ff44', color: '#00d4ff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+        >
           ✦ Registrar lançamento
         </button>
       </div>
 
+      {/* KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
         {KPIs.map((k, i) => (
           <div key={i} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 20 }}>
             <div style={{ fontSize: 11, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }}>{k.label}</div>
-            <div style={{ fontSize: 26, fontWeight: 800, color: k.cor, marginBottom: 4 }}>{k.valor}</div>
+            <div style={{ fontSize: 24, fontWeight: 800, color: k.cor, marginBottom: 4 }}>{k.valor}</div>
             <div style={{ fontSize: 11, color: '#5a7aa8' }}>{k.sub}</div>
           </div>
         ))}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+        {/* Cofres */}
         <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 22 }}>
           <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 18 }}>Meus Cofres</div>
           {cofres.length === 0 ? (
@@ -92,8 +143,9 @@ export default function DashboardClient({ cofresIniciais, lancamentosIniciais, c
           </div>
         </div>
 
+        {/* Gastos por categoria */}
         <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 22 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Gastos por Categoria</div>
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Gastos por Categoria — {nomeMes(mesAtualNum)}</div>
           {porCategoria.length > 0 ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
               <ResponsiveContainer width={130} height={130}>
@@ -101,7 +153,7 @@ export default function DashboardClient({ cofresIniciais, lancamentosIniciais, c
                   <Pie data={porCategoria} cx="50%" cy="50%" innerRadius={35} outerRadius={60} paddingAngle={3} dataKey="valor">
                     {porCategoria.map((_, i) => <Cell key={i} fill={CORES[i]} />)}
                   </Pie>
-                  <Tooltip formatter={(v: number) => formatMoeda(v)} />
+                  <Tooltip formatter={(v: number) => formatMoeda(v)} contentStyle={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 8 }} />
                 </PieChart>
               </ResponsiveContainer>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -117,20 +169,21 @@ export default function DashboardClient({ cofresIniciais, lancamentosIniciais, c
               </div>
             </div>
           ) : (
-            <div style={{ color: '#5a7aa8', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>Nenhum lançamento este mês</div>
+            <div style={{ color: '#5a7aa8', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>Nenhum gasto registrado este mês</div>
           )}
         </div>
       </div>
 
+      {/* Lançamentos recentes */}
       <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 22 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
           <div style={{ fontSize: 14, fontWeight: 600 }}>Lançamentos Recentes</div>
           <a href="/lancamentos" style={{ fontSize: 12, color: '#00d4ff', textDecoration: 'none' }}>ver todos →</a>
         </div>
-        {lancamentos.length === 0 ? (
+        {recentes.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 32, color: '#5a7aa8', fontSize: 13 }}>Nenhum lançamento ainda. Clique em "Registrar lançamento" para começar!</div>
         ) : (
-          lancamentos.slice(0, 8).map((l, i) => (
+          recentes.slice(0, 8).map((l, i) => (
             <div key={l.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 2fr 1fr 1fr', padding: 12, borderRadius: 8, background: i % 2 === 0 ? 'transparent' : '#ffffff04', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ width: 32, height: 32, borderRadius: 9, background: '#111827', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>{l.categoria?.icone || '💸'}</div>
@@ -153,16 +206,7 @@ export default function DashboardClient({ cofresIniciais, lancamentosIniciais, c
           cofres={cofres}
           categorias={categorias}
           onClose={() => setShowIA(false)}
-          onSalvo={(novo) => {
-            setLancamentos(prev => [novo, ...prev])
-            setShowIA(false)
-            // Atualiza saldo do cofre afetado
-            setCofres(prev => prev.map(c => {
-              if (c.id === novo.cofre_origem_id) return { ...c, saldo_atual: c.saldo_atual - novo.valor }
-              if (c.id === novo.cofre_destino_id) return { ...c, saldo_atual: c.saldo_atual + novo.valor }
-              return c
-            }))
-          }}
+          onSalvo={handleSalvo}
         />
       )}
     </div>
