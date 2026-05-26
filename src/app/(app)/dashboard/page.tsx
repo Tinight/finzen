@@ -21,14 +21,12 @@ export default async function DashboardPage() {
       .eq('user_id', user!.id)
       .eq('ativo', true)
       .order('ordem'),
-    // Lançamentos do mês atual (para KPIs)
     supabase
       .from('lancamentos')
       .select('id,valor,natureza,categoria_id,categoria:categorias(id,nome,icone,cor)')
       .eq('user_id', user!.id)
       .gte('data_lancamento', inicio)
       .lte('data_lancamento', fim),
-    // Lançamentos recentes para exibição
     supabase
       .from('lancamentos')
       .select(`*, cofre_origem:cofres!cofre_origem_id(id,nome,tipo,cor,icone), cofre_destino:cofres!cofre_destino_id(id,nome,tipo,cor,icone), categoria:categorias(id,nome,icone,cor)`)
@@ -42,10 +40,16 @@ export default async function DashboardPage() {
       .or(`user_id.is.null,user_id.eq.${user!.id}`),
   ])
 
+  // Normaliza categoria (Supabase retorna array em joins com foreign key)
+  const lancMesNorm = (lancMesRes.data || []).map((l: any) => ({
+    ...l,
+    categoria: Array.isArray(l.categoria) ? l.categoria[0] ?? null : l.categoria,
+  }))
+
   return (
     <DashboardClient
       cofresIniciais={cofresRes.data || []}
-      lancamentosMes={lancMesRes.data || []}
+      lancamentosMes={lancMesNorm}
       lancamentosRecentes={lancRecentesRes.data || []}
       categorias={catsRes.data || []}
       mesAtualNum={mes}
