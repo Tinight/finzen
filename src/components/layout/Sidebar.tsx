@@ -12,7 +12,12 @@ const NAV = [
   { href: '/metas', icon: '🎯', label: 'Metas' },
 ]
 
-export default function Sidebar() {
+interface Props {
+  nomeUsuario: string
+  iniciaisUsuario: string
+}
+
+export default function Sidebar({ nomeUsuario, iniciaisUsuario }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
@@ -29,6 +34,7 @@ export default function Sidebar() {
         <div style={{ fontSize: 28, fontWeight: 800, color: '#00d4ff', letterSpacing: -1 }}>Finzen</div>
         <div style={{ fontSize: 10, color: '#5a7aa8', letterSpacing: 2, marginTop: 2, textTransform: 'uppercase' }}>Controle Financeiro</div>
       </div>
+
       <nav style={{ flex: 1, padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
         {NAV.map(item => {
           const ativo = pathname.startsWith(item.href)
@@ -41,14 +47,25 @@ export default function Sidebar() {
               fontSize: 13, fontWeight: ativo ? 600 : 400,
               borderLeft: `2px solid ${ativo ? '#00d4ff' : 'transparent'}`,
             }}>
-              <span style={{ fontSize: 18 }}>{item.icon}</span>
+              <span style={{ fontSize: 16 }}>{item.icon}</span>
               {item.label}
             </Link>
           )
         })}
       </nav>
+
       <div style={{ padding: '14px 16px', borderTop: '1px solid #1a2540' }}>
-        <button onClick={sair} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 10, border: 'none', background: 'transparent', color: '#5a7aa8', fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>
+        {/* Avatar + nome */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', marginBottom: 4 }}>
+          <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#00d4ff22', border: '1px solid #00d4ff44', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: '#00d4ff', flexShrink: 0 }}>
+            {iniciaisUsuario}
+          </div>
+          <div style={{ overflow: 'hidden' }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#e8f0ff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nomeUsuario}</div>
+            <div style={{ fontSize: 10, color: '#5a7aa8' }}>conta pessoal</div>
+          </div>
+        </div>
+        <button onClick={sair} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', borderRadius: 10, border: 'none', background: 'transparent', color: '#5a7aa8', fontSize: 12, cursor: 'pointer', textAlign: 'left' }}>
           <span>↩</span> Sair
         </button>
       </div>

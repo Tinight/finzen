@@ -7,9 +7,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
 
+  const { data: perfil } = await supabase
+    .from('users')
+    .select('nome, avatar_url')
+    .eq('id', user.id)
+    .single()
+
+  const nome = perfil?.nome || user.email?.split('@')[0] || 'Usuário'
+  const iniciais = nome.split(' ').map((n: string) => n[0]).slice(0, 2).join('').toUpperCase()
+
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#05080f' }}>
-      <Sidebar />
+      <Sidebar nomeUsuario={nome} iniciaisUsuario={iniciais} />
       <main style={{ marginLeft: 220, flex: 1, minHeight: '100vh' }}>{children}</main>
     </div>
   )

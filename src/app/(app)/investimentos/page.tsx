@@ -1,15 +1,31 @@
+import { createClient } from '@/lib/supabase/server'
+import InvestimentosClient from '@/components/investimentos/InvestimentosClient'
+
 export const dynamic = 'force-dynamic'
 
-export default function InvestimentosPage() {
+export default async function InvestimentosPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  const [invRes, cofresRes] = await Promise.all([
+    supabase
+      .from('investimentos')
+      .select('*, cofre:cofres(id,nome,cor,icone), aportes(*)')
+      .eq('user_id', user!.id)
+      .eq('ativo', true)
+      .order('saldo_atual', { ascending: false }),
+    supabase
+      .from('cofres')
+      .select('id,nome,tipo,cor,icone,saldo_atual')
+      .eq('user_id', user!.id)
+      .eq('ativo', true)
+      .neq('tipo', 'cartao'),
+  ])
+
   return (
-    <div style={{ padding: 32 }}>
-      <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Investimentos</div>
-      <div style={{ fontSize: 28, fontWeight: 800, marginBottom: 24 }}>Investimentos</div>
-      <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 48, textAlign: 'center', color: '#5a7aa8' }}>
-        <div style={{ fontSize: 40, marginBottom: 16 }}>📈</div>
-        <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Em construção</div>
-        <div style={{ fontSize: 13 }}>Este módulo está sendo desenvolvido</div>
-      </div>
-    </div>
+    <InvestimentosClient
+      investimentosIniciais={invRes.data || []}
+      cofres={cofresRes.data || []}
+    />
   )
 }
