@@ -1,5 +1,6 @@
 'use client'
 import React, { useState, useMemo } from 'react'
+import AnaliseIAModal from './AnaliseIAModal'
 import type { Categoria, Cofre } from '@/types'
 import { formatMoeda, formatMoedaCurto, nomeMes, CORES_TIPO, LABELS_TIPO } from '@/lib/utils'
 import {
@@ -50,6 +51,7 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
   const [cofresState, setCofresState] = useState(cofresIniciais)
   const [abaSel, setAbaSel] = useState<'fluxo' | 'categorias' | 'cofres'>('fluxo')
   const [atualizando, setAtualizando] = useState(false)
+  const [showAnalise, setShowAnalise] = useState(false)
 
   React.useEffect(() => { atualizar() }, [])
 
@@ -117,10 +119,15 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
           <div style={{ fontSize: 28, fontWeight: 800 }}>Análise Financeira</div>
           <div style={{ fontSize: 13, color: '#5a7aa8', marginTop: 4 }}>Últimos 6 meses</div>
         </div>
-        <button onClick={atualizar} disabled={atualizando} style={{ padding: '10px 20px', borderRadius: 12, background: '#00d4ff22', border: '1px solid #00d4ff44', color: '#00d4ff', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={() => setShowAnalise(true)} style={{ padding: '10px 20px', borderRadius: 12, background: '#9b6dff22', border: '1px solid #9b6dff44', color: '#9b6dff', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
+            ✦ Análise IA
+          </button>
+          <button onClick={atualizar} disabled={atualizando} style={{ padding: '10px 20px', borderRadius: 12, background: '#00d4ff22', border: '1px solid #00d4ff44', color: '#00d4ff', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ display: 'inline-block', animation: atualizando ? 'spin 1s linear infinite' : 'none' }}>⟳</span>
           {atualizando ? 'Atualizando...' : 'Atualizar dados'}
         </button>
+        </div>
       </div>
 
       {/* KPIs */}
@@ -312,6 +319,18 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
             </div>
           )}
         </div>
+      )}
+    </div>
+
+      {showAnalise && (
+        <AnaliseIAModal
+          mes={new Date().getMonth() + 1}
+          ano={new Date().getFullYear()}
+          lancamentos={lancamentos}
+          categorias={categorias}
+          cofres={cofresState}
+          onClose={() => setShowAnalise(false)}
+        />
       )}
     </div>
   )

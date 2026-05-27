@@ -43,10 +43,33 @@ export const api = {
   aportarInvestimento: (data: any) => req('/api/v1/investimentos', { method: 'PUT', body: JSON.stringify(data) }),
   excluirInvestimento: (id: string) => req(`/api/v1/investimentos?id=${id}`, { method: 'DELETE' }),
 
+  // Parcelamentos
+  listarParcelamentos: () => req('/api/v1/parcelamentos'),
+  criarParcelamento: (p: any) => req('/api/v1/parcelamentos', { method: 'POST', body: JSON.stringify(p) }),
+  excluirParcelamento: (id: string) => req(`/api/v1/parcelamentos?id=${id}`, { method: 'DELETE' }),
+
+  // Recorrências
+  listarRecorrencias: () => req('/api/v1/recorrencias'),
+  criarRecorrencia: (r: any) => req('/api/v1/recorrencias', { method: 'POST', body: JSON.stringify(r) }),
+  editarRecorrencia: (r: any) => req('/api/v1/recorrencias', { method: 'PUT', body: JSON.stringify(r) }),
+  excluirRecorrencia: (id: string) => req(`/api/v1/recorrencias?id=${id}`, { method: 'DELETE' }),
+  executarRecorrencia: (id: string) => req('/api/v1/recorrencias', { method: 'PATCH', body: JSON.stringify({ id }) }),
+
+  // Fatura
+  listarFaturas: (params?: { cofre_id?: string; mes?: number; ano?: number }) => {
+    const q = new URLSearchParams()
+    if (params?.cofre_id) q.set('cofre_id', params.cofre_id)
+    if (params?.mes) q.set('mes', String(params.mes))
+    if (params?.ano) q.set('ano', String(params.ano))
+    return req(`/api/v1/fatura?${q.toString()}`)
+  },
+
   // IA
-  interpretarIA: (mensagem: string, cofres: any[], categorias: any[]) =>
+  interpretarIA: (mensagem: string, cofres: any[], categorias: any[], historico?: any[]) =>
     req('/api/v1/ia/interpretar', {
       method: 'POST',
-      body: JSON.stringify({ mensagem, cofres, categorias }),
+      body: JSON.stringify({ mensagem, cofres, categorias, historico }),
     }),
+  analisarMes: (data: { mes: number; ano: number; lancamentos: any[]; categorias: any[]; cofres: any[] }) =>
+    req('/api/v1/ia/analise', { method: 'POST', body: JSON.stringify(data) }),
 }
