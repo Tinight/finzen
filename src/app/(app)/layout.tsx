@@ -19,7 +19,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#05080f' }}>
       <Sidebar nomeUsuario={nome} iniciaisUsuario={iniciais} />
-      <main style={{ marginLeft: 220, flex: 1, minHeight: '100vh' }}>{children}</main>
+      <main style={{ marginLeft: 220, flex: 1, minHeight: '100vh', paddingBottom: 60 }} className="main-content">
+        {children}
+      </main>
+      <style>{`
+        @media (max-width: 768px) {
+          .main-content { margin-left: 0 !important; padding-top: 56px; }
+        }
+      `}</style>
     </div>
   )
 }
