@@ -67,7 +67,7 @@ export default function AssistenteIA({ cofres, categorias, onClose, onSalvo }: P
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mensagem: texto,
-          cofres: cofres.map(c => ({ id: c.id, nome: c.nome, tipo: c.tipo })),
+          cofres: cofres.map(c => ({ id: c.id, nome: c.nome, tipo: c.tipo, saldo_atual: c.saldo_atual })),
           categorias: categorias.map(c => ({ id: c.id, nome: c.nome, tipo: c.tipo })),
           historico: historicoAtual.slice(-6), // últimas 6 mensagens de contexto
         }),
