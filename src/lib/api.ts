@@ -64,6 +64,12 @@ export const api = {
     return req(`/api/v1/fatura?${q.toString()}`)
   },
 
+  // Financiamentos
+  listarFinanciamentos: () => req('/api/v1/financiamentos'),
+  criarFinanciamento: (f: any) => req('/api/v1/financiamentos', { method: 'POST', body: JSON.stringify(f) }),
+  pagarParcelaFinanciamento: (id: string) => req('/api/v1/financiamentos', { method: 'PUT', body: JSON.stringify({ id, registrar_pagamento: true }) }),
+  excluirFinanciamento: (id: string) => req(`/api/v1/financiamentos?id=${id}`, { method: 'DELETE' }),
+
   // IA
   interpretarIA: (mensagem: string, cofres: any[], categorias: any[], historico?: any[]) =>
     req('/api/v1/ia/interpretar', {

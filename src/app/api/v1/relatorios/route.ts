@@ -7,27 +7,20 @@ export async function GET() {
   if (!user) return NextResponse.json({ erro: 'nao_autenticado' }, { status: 401 })
 
   const hoje = new Date()
-  const seisAtras = new Date(hoje.getFullYear(), hoje.getMonth() - 5, 1)
-  // Usa ano atual para evitar dados com data errada de anos anteriores
   const inicio = `${hoje.getFullYear() - 1}-01-01`
 
-  const [lancRes, cofresRes] = await Promise.all([
+  const [lancRes, cofresRes, recRes] = await Promise.all([
     supabase
       .from('lancamentos')
-      .select(`
-        id, valor, natureza, tipo_movimento, data_lancamento, categoria_id,
+      .select(`id, valor, natureza, tipo_movimento, data_lancamento, categoria_id,
         cofre_origem_id, cofre_destino_id,
         categoria:categorias(id,nome,icone,cor),
-        cofre_origem:cofres!cofre_origem_id(id,nome,tipo)
-      `)
+        cofre_origem:cofres!cofre_origem_id(id,nome,tipo)`)
       .eq('user_id', user.id)
       .gte('data_lancamento', inicio)
       .order('data_lancamento', { ascending: true }),
-    supabase
-      .from('cofres')
-      .select('id,nome,tipo,saldo_atual,cor,icone')
-      .eq('user_id', user.id)
-      .eq('ativo', true),
+    supabase.from('cofres').select('id,nome,tipo,saldo_atual,saldo_inicial,cor,icone').eq('user_id', user.id).eq('ativo', true),
+    supabase.from('recorrencias').select('valor,natureza,dia_vencimento').eq('user_id', user.id).eq('ativo', true),
   ])
 
   const lancamentos = (lancRes.data || []).map((l: any) => ({
@@ -36,5 +29,9 @@ export async function GET() {
     cofre_origem: Array.isArray(l.cofre_origem) ? (l.cofre_origem[0] ?? null) : l.cofre_origem,
   }))
 
-  return NextResponse.json({ lancamentos, cofres: cofresRes.data || [] })
+  return NextResponse.json({
+    lancamentos,
+    cofres: cofresRes.data || [],
+    recorrencias: recRes.data || [],
+  })
 }
