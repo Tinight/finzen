@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ erro: 'nao_autenticado' }, { status: 401 })
 
-    const { mensagem, cofres = [], categorias = [] } = await request.json()
+    const { mensagem, cofres = [], categorias = [], historico = [] } = await request.json()
     if (!mensagem?.trim()) return NextResponse.json({ erro: 'mensagem_vazia' }, { status: 400 })
 
     const apiKey = process.env.GEMINI_API_KEY
@@ -16,49 +16,81 @@ export async function POST(request: NextRequest) {
 
     const ai = new GoogleGenAI({ apiKey })
 
-    const listaCofres = cofres.map((c: any) => `- ${c.nome} (${c.tipo}) [id: ${c.id}]`).join('\n')
-    const listaCats = categorias
-      .filter((c: any) => c.tipo === 'gasto')
-      .map((c: any) => `- ${c.nome} [id: ${c.id}]`).join('\n')
+    const listaCofres = cofres.map((c: any) =>
+      `- id: ${c.id} | nome: "${c.nome}" | tipo: ${c.tipo}`
+    ).join('\n')
+
+    const listaCats = categorias.map((c: any) =>
+      `- id: ${c.id} | nome: "${c.nome}" | tipo: ${c.tipo}`
+    ).join('\n')
 
     const hoje = new Date().toISOString().split('T')[0]
 
-    const prompt = `Você é o assistente financeiro do app Finzen. O usuário disse:
-"${mensagem}"
+    const historicoTexto = historico.length > 0
+      ? '\nHISTÓRICO DA CONVERSA:\n' + historico.map((h: any) => `${h.de === 'usuario' ? 'Usuário' : 'IA'}: ${h.texto}`).join('\n')
+      : ''
 
-COFRES DISPONÍVEIS:
-${listaCofres || '(nenhum cadastrado)'}
+    const prompt = `Você é o assistente financeiro do Finzen, um app de controle financeiro pessoal.
+Responda APENAS sobre finanças pessoais e lançamentos do app. Se perguntarem sobre outros assuntos (clima, notícias, etc), diga educadamente que só pode ajudar com finanças no Finzen.
 
-CATEGORIAS DE GASTO:
+COFRES CADASTRADOS DO USUÁRIO:
+${listaCofres || '(nenhum cofre cadastrado ainda)'}
+
+CATEGORIAS DISPONÍVEIS:
 ${listaCats || '(nenhuma)'}
 
-Analise e responda APENAS JSON válido, sem markdown:
+DATA HOJE: ${hoje}
+${historicoTexto}
+
+MENSAGEM ATUAL DO USUÁRIO: "${mensagem}"
+
+Analise o contexto e responda APENAS com JSON válido sem markdown:
+
 {
-  "status": "completo" ou "incompleto",
+  "status": "completo" | "aguardando_tipo" | "aguardando_cofre" | "aguardando_categoria" | "fora_do_escopo",
+  "mensagem_ia": "mensagem amigável para o usuário",
   "lancamento": {
-    "descricao": "descrição curta",
+    "descricao": "string",
     "valor": 0.00,
     "tipo_movimento": "pix|debito|credito|dinheiro|investimento|transferencia|receita",
     "natureza": "entrada|saida|transferencia",
-    "cofre_sugerido_id": "uuid do cofre que melhor casa ou null",
-    "cofre_sugerido_nome": "nome ou null",
-    "categoria_sugerida_id": "uuid ou null",
-    "categoria_sugerida_nome": "nome ou null",
+    "cofre_origem_id": "uuid ou null",
+    "cofre_destino_id": "uuid ou null",
+    "categoria_id": "uuid ou null",
     "data_lancamento": "${hoje}"
   },
-  "campo_faltando": "cofre_origem se faltar banco/cartao, ou null",
-  "pergunta": "pergunta curta se faltar algo, ou null"
+  "opcoes": []
 }
 
-REGRAS:
-- PIX e débito: natureza saida, precisa cofre banco. Se o banco mencionado existe nos cofres, preencha cofre_sugerido_id.
-- Crédito: natureza saida, precisa cofre cartão.
-- Dinheiro: natureza saida, procure cofre tipo dinheiro.
-- Receita/salário: natureza entrada, cofre_sugerido = banco onde caiu.
-- Investimento/aporte: natureza transferencia.
-- Se o cofre mencionado pelo usuário JÁ EXISTE na lista, status=completo e preencha o id.
-- Se faltar o cofre e não houver na lista, status=incompleto, campo_faltando="cofre_origem", pergunta clara.
-- Responda SÓ o JSON.`
+REGRAS DE STATUS:
+- "completo": tem valor + tipo + cofre correto → pronto para confirmar
+- "aguardando_tipo": tem valor mas não sabe se é PIX, débito, crédito ou dinheiro → peça para escolher
+- "aguardando_cofre": sabe o tipo mas não sabe qual cofre/cartão usar → peça para escolher
+- "aguardando_categoria": falta a categoria → peça para escolher (só se relevante)
+- "fora_do_escopo": pergunta não relacionada a finanças pessoais
+
+REGRAS DE COFRE:
+- débito/PIX → usar cofre tipo "banco"
+- crédito → usar cofre tipo "cartao"
+- dinheiro → usar cofre tipo "dinheiro"
+- receita/salário → cofre destino tipo "banco"
+- Se o usuário mencionou o nome do cofre E ele existe na lista, preencha o id diretamente
+- Se o tipo indica um cofre mas há mais de um compatível, status=aguardando_cofre
+
+REGRAS DE OPCOES:
+- aguardando_tipo: liste os tipos disponíveis como strings ["PIX", "Débito", "Crédito", "Dinheiro"]
+- aguardando_cofre: liste os nomes dos cofres compatíveis com o tipo como strings
+- aguardando_categoria: liste os nomes das categorias relevantes
+- completo/fora_do_escopo: opcoes = []
+
+EXEMPLOS:
+- "gastei 50" → aguardando_tipo, opcoes: ["PIX","Débito","Crédito","Dinheiro"]
+- "gastei 50 no débito" → se há 1 banco: completo. Se há 2 bancos: aguardando_cofre com os nomes
+- "gastei 50 no crédito" → aguardando_cofre com cartões disponíveis
+- "recebi 5000 de salário" → aguardando_cofre com bancos disponíveis
+- "qual o clima?" → fora_do_escopo
+
+Responda SOMENTE o JSON.`
 
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
