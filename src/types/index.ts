@@ -55,6 +55,8 @@ export interface Lancamento {
   data_registro: string
   observacao?: string
   origem_registro: string
+  parcelamento_id?: string
+  parcela_numero?: number
   created_at: string
   cofre_origem?: Partial<Cofre>
   cofre_destino?: Partial<Cofre>
@@ -107,13 +109,66 @@ export interface Aporte {
   created_at: string
 }
 
+export interface Parcelamento {
+  id: string
+  user_id: string
+  cofre_id: string
+  descricao: string
+  valor_total: number
+  valor_parcela: number
+  num_parcelas: number
+  parcelas_pagas: number
+  data_primeira: string
+  categoria_id?: string
+  ativo: boolean
+  created_at: string
+  cofre?: Partial<Cofre>
+  categoria?: Partial<Categoria>
+}
+
+export interface Recorrencia {
+  id: string
+  user_id: string
+  descricao: string
+  valor: number
+  tipo_movimento: TipoMovimento
+  natureza: NaturezaLancamento
+  cofre_origem_id?: string | null
+  cofre_destino_id?: string | null
+  categoria_id?: string | null
+  dia_vencimento: number
+  ativo: boolean
+  proxima_data: string
+  created_at: string
+  updated_at: string
+  cofre_origem?: Partial<Cofre>
+  cofre_destino?: Partial<Cofre>
+  categoria?: Partial<Categoria>
+}
+
+export interface FaturaCartao {
+  cofre_id: string
+  cofre_nome: string
+  limite_total: number
+  dia_vencimento: number
+  dia_fechamento: number
+  bandeira?: string
+  total_fatura_atual: number
+  limite_disponivel: number
+  lancamentos?: Lancamento[]
+}
+
 export interface RespostaIA {
-  status: 'completo' | 'incompleto'
+  status: 'completo' | 'incompleto' | 'aguardando_tipo' | 'aguardando_cofre' | 'aguardando_categoria' | 'fora_do_escopo'
+  mensagem_ia?: string
   lancamento?: {
     descricao: string
     valor: number
     tipo_movimento: TipoMovimento
     natureza: NaturezaLancamento
+    cofre_origem_id?: string | null
+    cofre_destino_id?: string | null
+    categoria_id?: string | null
     cofre_sugerido_id?: string | null
     cofre_sugerido_nome?: string | null
     categoria_sugerida_id?: string | null
@@ -122,4 +177,5 @@ export interface RespostaIA {
   }
   campo_faltando?: string | null
   pergunta?: string | null
+  opcoes?: string[]
 }

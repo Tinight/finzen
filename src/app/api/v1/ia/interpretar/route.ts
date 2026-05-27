@@ -44,6 +44,15 @@ ${historicoTexto}
 
 MENSAGEM ATUAL DO USUÁRIO: "${mensagem}"
 
+CATEGORIZAÇÃO AUTOMÁTICA:
+- Ao identificar um gasto, tente inferir a categoria mais adequada a partir da descrição
+- Exemplos: "supermercado/mercado/feira" → Alimentação, "uber/taxi/gasolina/posto" → Transporte, 
+  "netflix/spotify/cinema/jogo" → Lazer, "farmácia/remédio/médico" → Saúde,
+  "aluguel/condomínio/água/luz/internet" → Moradia, "faculdade/curso/livro" → Educação,
+  "roupa/sapato/shopping" → Vestuário, "salário/pagamento/freelance" → Receita adequada
+- Se identificar a categoria com confiança, preencha categoria_id com o UUID correspondente
+- Caso contrário, deixe categoria_id como null
+
 Analise o contexto e responda APENAS com JSON válido sem markdown:
 
 {
