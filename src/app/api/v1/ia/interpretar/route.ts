@@ -16,13 +16,20 @@ export async function POST(request: NextRequest) {
 
     const ai = new GoogleGenAI({ apiKey })
 
+    // Lista detalhada de cofres com saldo para a IA ter mais contexto
     const listaCofres = cofres.map((c: any) =>
-      `- id: ${c.id} | nome: "${c.nome}" | tipo: ${c.tipo}`
+      `- id: ${c.id} | nome: "${c.nome}" | tipo: ${c.tipo} | saldo: R$${(c.saldo_atual || 0).toFixed(2)}`
     ).join('\n')
 
     const listaCats = categorias.map((c: any) =>
       `- id: ${c.id} | nome: "${c.nome}" | tipo: ${c.tipo}`
     ).join('\n')
+
+    // Separa cofres por tipo para facilitar o matching
+    const bancosDisponiveis = cofres.filter((c: any) => c.tipo === 'banco')
+    const cartoesDisponiveis = cofres.filter((c: any) => c.tipo === 'cartao')
+    const dinheiroDisponiveis = cofres.filter((c: any) => c.tipo === 'dinheiro')
+    const corretorasDisponiveis = cofres.filter((c: any) => c.tipo === 'corretora')
 
     const hoje = new Date().toISOString().split('T')[0]
 
@@ -31,10 +38,16 @@ export async function POST(request: NextRequest) {
       : ''
 
     const prompt = `Você é o assistente financeiro do Finzen, um app de controle financeiro pessoal.
-Responda APENAS sobre finanças pessoais e lançamentos do app. Se perguntarem sobre outros assuntos (clima, notícias, etc), diga educadamente que só pode ajudar com finanças no Finzen.
+Responda APENAS sobre finanças pessoais e lançamentos do app.
 
 COFRES CADASTRADOS DO USUÁRIO:
 ${listaCofres || '(nenhum cofre cadastrado ainda)'}
+
+RESUMO POR TIPO:
+- Contas bancárias (banco): ${bancosDisponiveis.length > 0 ? bancosDisponiveis.map((c: any) => `"${c.nome}" (id:${c.id})`).join(', ') : 'nenhuma'}
+- Cartões de crédito (cartao): ${cartoesDisponiveis.length > 0 ? cartoesDisponiveis.map((c: any) => `"${c.nome}" (id:${c.id})`).join(', ') : 'nenhum'}
+- Dinheiro físico (dinheiro): ${dinheiroDisponiveis.length > 0 ? dinheiroDisponiveis.map((c: any) => `"${c.nome}" (id:${c.id})`).join(', ') : 'nenhum'}
+- Corretoras (corretora): ${corretorasDisponiveis.length > 0 ? corretorasDisponiveis.map((c: any) => `"${c.nome}" (id:${c.id})`).join(', ') : 'nenhuma'}
 
 CATEGORIAS DISPONÍVEIS:
 ${listaCats || '(nenhuma)'}
@@ -44,16 +57,30 @@ ${historicoTexto}
 
 MENSAGEM ATUAL DO USUÁRIO: "${mensagem}"
 
+REGRAS DE COFRE (CRÍTICO):
+- "débito" ou "PIX" → cofre_origem_id = id de um cofre tipo "banco"
+- "crédito" ou "cartão" → cofre_origem_id = id de um cofre tipo "cartao"
+- "dinheiro" → cofre_origem_id = id de um cofre tipo "dinheiro"
+- "receita/salário/recebi" → cofre_destino_id = id de um cofre tipo "banco"
+- "investimento" → cofre_origem_id = id de um cofre tipo "banco" ou "corretora"
+- Se há apenas 1 cofre do tipo correto → use o id dele DIRETAMENTE, status="completo"
+- Se há 2+ cofres do tipo correto → status="aguardando_cofre", liste os nomes nas opcoes
+- Se o usuário mencionou o nome do cofre (ex: "Nubank", "Inter") → busque na lista pelo nome e use o id
+
 CATEGORIZAÇÃO AUTOMÁTICA:
-- Ao identificar um gasto, tente inferir a categoria mais adequada a partir da descrição
-- Exemplos: "supermercado/mercado/feira" → Alimentação, "uber/taxi/gasolina/posto" → Transporte, 
-  "netflix/spotify/cinema/jogo" → Lazer, "farmácia/remédio/médico" → Saúde,
-  "aluguel/condomínio/água/luz/internet" → Moradia, "faculdade/curso/livro" → Educação,
-  "roupa/sapato/shopping" → Vestuário, "salário/pagamento/freelance" → Receita adequada
-- Se identificar a categoria com confiança, preencha categoria_id com o UUID correspondente
+- "supermercado/mercado/feira/ifood/rappi" → Alimentação
+- "uber/taxi/gasolina/posto/combustível/onibus/metro" → Transporte
+- "netflix/spotify/cinema/jogo/steam/disney" → Lazer
+- "farmácia/remédio/médico/plano de saúde/dentista" → Saúde
+- "aluguel/condomínio/água/luz/internet/energia" → Moradia
+- "faculdade/curso/livro/escola" → Educação
+- "roupa/sapato/shopping/vestuário" → Vestuário
+- "salário/pagamento" → Salário
+- "freelance/consultoria" → Freelance
+- Se identificar com confiança, preencha categoria_id com o UUID da lista acima
 - Caso contrário, deixe categoria_id como null
 
-Analise o contexto e responda APENAS com JSON válido sem markdown:
+Responda APENAS com JSON válido sem markdown:
 
 {
   "status": "completo" | "aguardando_tipo" | "aguardando_cofre" | "aguardando_categoria" | "fora_do_escopo",
@@ -72,32 +99,18 @@ Analise o contexto e responda APENAS com JSON válido sem markdown:
 }
 
 REGRAS DE STATUS:
-- "completo": tem valor + tipo + cofre correto → pronto para confirmar
-- "aguardando_tipo": tem valor mas não sabe se é PIX, débito, crédito ou dinheiro → peça para escolher
-- "aguardando_cofre": sabe o tipo mas não sabe qual cofre/cartão usar → peça para escolher
-- "aguardando_categoria": falta a categoria → peça para escolher (só se relevante)
-- "fora_do_escopo": pergunta não relacionada a finanças pessoais
+- "completo": tem valor + tipo + cofre_id preenchido corretamente → pronto para confirmar
+- "aguardando_tipo": tem valor mas não sabe o tipo de pagamento
+- "aguardando_cofre": sabe o tipo mas há 2+ cofres compatíveis → liste os nomes
+- "fora_do_escopo": pergunta não relacionada a finanças
 
-REGRAS DE COFRE:
-- débito/PIX → usar cofre tipo "banco"
-- crédito → usar cofre tipo "cartao"
-- dinheiro → usar cofre tipo "dinheiro"
-- receita/salário → cofre destino tipo "banco"
-- Se o usuário mencionou o nome do cofre E ele existe na lista, preencha o id diretamente
-- Se o tipo indica um cofre mas há mais de um compatível, status=aguardando_cofre
-
-REGRAS DE OPCOES:
-- aguardando_tipo: liste os tipos disponíveis como strings ["PIX", "Débito", "Crédito", "Dinheiro"]
-- aguardando_cofre: liste os nomes dos cofres compatíveis com o tipo como strings
-- aguardando_categoria: liste os nomes das categorias relevantes
-- completo/fora_do_escopo: opcoes = []
-
-EXEMPLOS:
-- "gastei 50" → aguardando_tipo, opcoes: ["PIX","Débito","Crédito","Dinheiro"]
-- "gastei 50 no débito" → se há 1 banco: completo. Se há 2 bancos: aguardando_cofre com os nomes
-- "gastei 50 no crédito" → aguardando_cofre com cartões disponíveis
-- "recebi 5000 de salário" → aguardando_cofre com bancos disponíveis
-- "qual o clima?" → fora_do_escopo
+EXEMPLOS CRÍTICOS:
+- "gastei 50 no crédito" + há 1 cartão → status=completo, cofre_origem_id=id_do_cartao
+- "gastei 50 no crédito" + há 2 cartões → status=aguardando_cofre, opcoes=["NomCartao1","NomeCartao2"]
+- "gastei 50 no débito" + há 1 banco → status=completo, cofre_origem_id=id_do_banco
+- "gastei 50 no Nubank" → busca "Nubank" na lista, pega o id, status=completo
+- "gastei 50" → status=aguardando_tipo, opcoes=["PIX","Débito","Crédito","Dinheiro"]
+- "recebi 5000 de salário" + há 1 banco → status=completo, cofre_destino_id=id_do_banco
 
 Responda SOMENTE o JSON.`
 
