@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import RecorrenciasClient from '@/components/recorrencias/RecorrenciasClient'
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export default async function RecorrenciasPage() {
   const supabase = await createClient()

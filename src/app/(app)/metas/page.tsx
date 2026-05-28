@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import MetasClient from '@/components/metas/MetasClient'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export default async function MetasPage() {
   const supabase = await createClient()

@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import ParcelamentosClient from '@/components/parcelamentos/ParcelamentosClient'
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export default async function ParcelamentosPage() {
   const supabase = await createClient()

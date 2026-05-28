@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import CofresClient from '@/components/cofres/CofresClient'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 0
 
 export default async function CofresPage() {
   const supabase = await createClient()

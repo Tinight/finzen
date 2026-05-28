@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import RelatoriosClient from '@/components/relatorios/RelatoriosClient'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export default async function RelatoriosPage() {
   const supabase = await createClient()

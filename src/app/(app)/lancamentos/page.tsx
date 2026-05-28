@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import LancamentosClient from '@/components/lancamentos/LancamentosClient'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 0
 
 export default async function LancamentosPage() {
   const supabase = await createClient()

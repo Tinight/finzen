@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import InvestimentosClient from '@/components/investimentos/InvestimentosClient'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export default async function InvestimentosPage() {
   const supabase = await createClient()
