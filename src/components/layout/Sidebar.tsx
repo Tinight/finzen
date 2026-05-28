@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 const NAV = [
@@ -16,7 +16,6 @@ const NAV = [
   { href: '/metas', icon: '🎯', label: 'Metas' },
   { href: '/financiamentos', icon: '🏦', label: 'Financiamentos' },
   { href: '/casal', icon: '💑', label: 'Modo Casal' },
-  { href: '/casal', icon: '💑', label: 'Modo Casal' },
   { href: '/perfil', icon: '👤', label: 'Perfil' },
 ]
 
@@ -28,29 +27,63 @@ const NAV_MOBILE = [
   { href: '/perfil', icon: '👤', label: 'Perfil' },
 ]
 
+// Cache de notificações em memória para evitar buscar a cada troca de página
+let notifsCache: any[] = []
+let notifsTimestamp = 0
+const CACHE_TTL = 5 * 60 * 1000 // 5 minutos
+
 interface Props { nomeUsuario: string; iniciaisUsuario: string }
 
 export default function Sidebar({ nomeUsuario, iniciaisUsuario }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
-  const [notifs, setNotifs] = useState<any[]>([])
+  const [notifs, setNotifs] = useState<any[]>(notifsCache)
   const [showNotifs, setShowNotifs] = useState(false)
   const [menuAberto, setMenuAberto] = useState(false)
+  const fetchingRef = useRef(false)
 
   useEffect(() => {
-    fetch('/api/v1/notificacoes').then(r => r.json()).then(d => setNotifs(d.notificacoes || [])).catch(() => {})
+    const agora = Date.now()
+    // Só busca se o cache expirou e não está buscando já
+    if (agora - notifsTimestamp < CACHE_TTL || fetchingRef.current) return
+    fetchingRef.current = true
+    fetch('/api/v1/notificacoes')
+      .then(r => r.json())
+      .then(d => {
+        notifsCache = d.notificacoes || []
+        notifsTimestamp = Date.now()
+        setNotifs(notifsCache)
+      })
+      .catch(() => {})
+      .finally(() => { fetchingRef.current = false })
   }, [pathname])
 
   useEffect(() => { setMenuAberto(false) }, [pathname])
 
   async function sair() {
+    notifsCache = []; notifsTimestamp = 0
     await supabase.auth.signOut()
     router.push('/auth/login')
     router.refresh()
   }
 
   const urgentes = notifs.filter(n => n.urgente).length
+
+  const NavLink = ({ item, mobile = false }: { item: typeof NAV[0]; mobile?: boolean }) => {
+    const ativo = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
+    if (mobile) return (
+      <Link href={item.href} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '6px 16px', textDecoration: 'none', color: ativo ? '#00d4ff' : '#5a7aa8' }}>
+        <span style={{ fontSize: 20 }}>{item.icon}</span>
+        <span style={{ fontSize: 10, fontWeight: ativo ? 600 : 400 }}>{item.label}</span>
+      </Link>
+    )
+    return (
+      <Link href={item.href} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', borderRadius: 10, textDecoration: 'none', background: ativo ? '#00d4ff18' : 'transparent', color: ativo ? '#00d4ff' : '#5a7aa8', fontSize: 13, fontWeight: ativo ? 600 : 400, borderLeft: `2px solid ${ativo ? '#00d4ff' : 'transparent'}` }}>
+        <span style={{ fontSize: 15 }}>{item.icon}</span>{item.label}
+      </Link>
+    )
+  }
 
   return (
     <>
@@ -60,15 +93,8 @@ export default function Sidebar({ nomeUsuario, iniciaisUsuario }: Props) {
           <div style={{ fontSize: 28, fontWeight: 800, color: '#00d4ff', letterSpacing: -1 }}>Finzen</div>
           <div style={{ fontSize: 10, color: '#5a7aa8', letterSpacing: 2, marginTop: 2, textTransform: 'uppercase' }}>Controle Financeiro</div>
         </div>
-        <nav style={{ flex: 1, padding: '12px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {NAV.map(item => {
-            const ativo = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
-            return (
-              <Link key={item.href} href={item.href} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', borderRadius: 10, textDecoration: 'none', background: ativo ? '#00d4ff18' : 'transparent', color: ativo ? '#00d4ff' : '#5a7aa8', fontSize: 13, fontWeight: ativo ? 600 : 400, borderLeft: `2px solid ${ativo ? '#00d4ff' : 'transparent'}` }}>
-                <span style={{ fontSize: 15 }}>{item.icon}</span>{item.label}
-              </Link>
-            )
-          })}
+        <nav style={{ flex: 1, padding: '12px 12px', display: 'flex', flexDirection: 'column', gap: 2, overflowY: 'auto' }}>
+          {NAV.map(item => <NavLink key={item.href} item={item} />)}
           {notifs.length > 0 && (
             <div style={{ marginTop: 6 }}>
               <button onClick={() => setShowNotifs(!showNotifs)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', borderRadius: 10, border: `1px solid ${urgentes > 0 ? '#ff406040' : '#1a2540'}`, background: urgentes > 0 ? '#ff406010' : '#111827', color: urgentes > 0 ? '#ff6080' : '#8ba4c8', fontSize: 13, cursor: 'pointer', justifyContent: 'space-between' }}>
@@ -136,15 +162,7 @@ export default function Sidebar({ nomeUsuario, iniciaisUsuario }: Props) {
 
       {/* ── BOTTOM NAV MOBILE ── */}
       <nav className="bottom-nav-mobile" style={{ display: 'none', position: 'fixed', bottom: 0, left: 0, right: 0, height: 60, background: '#080d18', borderTop: '1px solid #1a2540', zIndex: 50, alignItems: 'center', justifyContent: 'space-around' }}>
-        {NAV_MOBILE.map(item => {
-          const ativo = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
-          return (
-            <Link key={item.href} href={item.href} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '6px 16px', textDecoration: 'none', color: ativo ? '#00d4ff' : '#5a7aa8' }}>
-              <span style={{ fontSize: 20 }}>{item.icon}</span>
-              <span style={{ fontSize: 10, fontWeight: ativo ? 600 : 400 }}>{item.label}</span>
-            </Link>
-          )
-        })}
+        {NAV_MOBILE.map(item => <NavLink key={item.href} item={item} mobile />)}
       </nav>
 
       <style>{`

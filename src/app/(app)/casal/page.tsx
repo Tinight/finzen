@@ -1,5 +1,5 @@
 import ModoCasal from '@/components/casal/ModoCasal'
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export default function CasalPage() {
   return (
