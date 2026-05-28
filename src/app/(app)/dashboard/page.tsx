@@ -20,7 +20,7 @@ export default async function DashboardPage() {
 
   // 4 queries em paralelo (era 5 - removemos a duplicata)
   const [cofresRes, lancMesRes, lancRecentesRes, catsRes] = await Promise.all([
-    supabase.from('cofres').select('id,nome,tipo,saldo_atual,saldo_inicial,cor,icone,ativo,ordem').eq('user_id', user!.id).eq('ativo', true).order('ordem'),
+    supabase.from('cofres').select('*, cartao_detalhe:cartoes_detalhe(*)').eq('user_id', user!.id).eq('ativo', true).order('ordem'),
     supabase.from('lancamentos')
       .select('id,descricao,valor,natureza,categoria_id,data_lancamento,cofre_origem_id,cofre_destino_id,tipo_movimento,categoria:categorias(id,nome,icone,cor)')
       .eq('user_id', user!.id).gte('data_lancamento', inicioHist).lte('data_lancamento', fim)
