@@ -33,6 +33,16 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
   const [excluindo, setExcluindo] = useState<string | null>(null)
   const [loadingAcao, setLoadingAcao] = useState(false)
   const [carregando, setCarregando] = useState(false)
+  const [showFiltrosAvancados, setShowFiltrosAvancados] = useState(false)
+
+  // Filtros avançados
+  const [busca, setBusca] = useState('')
+  const [filtroCategoria, setFiltroCategoria] = useState('')
+  const [filtroCofre, setFiltroCofre] = useState('')
+  const [filtroNatureza, setFiltroNatureza] = useState('')
+  const [filtroValorMin, setFiltroValorMin] = useState('')
+  const [filtroValorMax, setFiltroValorMax] = useState('')
+  const [ordenacao, setOrdenacao] = useState<'data_desc' | 'data_asc' | 'valor_desc' | 'valor_asc'>('data_desc')
 
   // Form edição
   const [eDescricao, setEDescricao] = useState('')
@@ -47,100 +57,104 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
   const [erroEdit, setErroEdit] = useState('')
 
   async function carregarMes(mes: number, ano: number) {
-    setCarregando(true)
-    setFiltroMes(mes)
-    setFiltroAno(ano)
+    setCarregando(true); setFiltroMes(mes); setFiltroAno(ano)
     try {
-      const { lancamentos: novos } = await api.listarLancamentos({ mes, ano, limit: 200 })
+      const { lancamentos: novos } = await api.listarLancamentos({ mes, ano, limit: 500 })
       setLancamentos(novos || [])
-    } catch { }
-    finally { setCarregando(false) }
+    } catch { } finally { setCarregando(false) }
   }
 
-  const filtrados = useMemo(() => {
-    let lista = lancamentos
-    if (filtroTipo !== 'todos') lista = lista.filter(l => l.tipo_movimento === filtroTipo)
-    return lista
-  }, [lancamentos, filtroTipo])
+  function limparFiltrosAvancados() {
+    setBusca(''); setFiltroCategoria(''); setFiltroCofre(''); setFiltroNatureza('')
+    setFiltroValorMin(''); setFiltroValorMax(''); setFiltroTipo('todos')
+  }
 
-  const totalEntrada = useMemo(() => filtrados.filter(l => l.natureza === 'entrada').reduce((a, l) => a + l.valor, 0), [filtrados])
-  const totalSaida = useMemo(() => filtrados.filter(l => l.natureza === 'saida').reduce((a, l) => a + l.valor, 0), [filtrados])
+  const filtradosOrdenados = useMemo(() => {
+    let lista = lancamentos
+
+    // Tipo de movimento
+    if (filtroTipo !== 'todos') lista = lista.filter(l => l.tipo_movimento === filtroTipo)
+
+    // Natureza
+    if (filtroNatureza) lista = lista.filter(l => l.natureza === filtroNatureza)
+
+    // Busca por texto
+    if (busca.trim()) {
+      const q = busca.toLowerCase().trim()
+      lista = lista.filter(l =>
+        l.descricao.toLowerCase().includes(q) ||
+        (l.observacao || '').toLowerCase().includes(q) ||
+        ((l.categoria as any)?.nome || '').toLowerCase().includes(q)
+      )
+    }
+
+    // Categoria
+    if (filtroCategoria) lista = lista.filter(l => l.categoria_id === filtroCategoria)
+
+    // Cofre
+    if (filtroCofre) lista = lista.filter(l => l.cofre_origem_id === filtroCofre || l.cofre_destino_id === filtroCofre)
+
+    // Valor mínimo
+    if (filtroValorMin) lista = lista.filter(l => l.valor >= parseFloat(filtroValorMin))
+
+    // Valor máximo
+    if (filtroValorMax) lista = lista.filter(l => l.valor <= parseFloat(filtroValorMax))
+
+    // Ordenação
+    return [...lista].sort((a, b) => {
+      if (ordenacao === 'data_desc') return b.data_lancamento.localeCompare(a.data_lancamento)
+      if (ordenacao === 'data_asc') return a.data_lancamento.localeCompare(b.data_lancamento)
+      if (ordenacao === 'valor_desc') return b.valor - a.valor
+      return a.valor - b.valor
+    })
+  }, [lancamentos, filtroTipo, filtroNatureza, busca, filtroCategoria, filtroCofre, filtroValorMin, filtroValorMax, ordenacao])
+
+  const totalEntrada = useMemo(() => filtradosOrdenados.filter(l => l.natureza === 'entrada').reduce((a, l) => a + l.valor, 0), [filtradosOrdenados])
+  const totalSaida = useMemo(() => filtradosOrdenados.filter(l => l.natureza === 'saida').reduce((a, l) => a + l.valor, 0), [filtradosOrdenados])
+
+  const filtrosAtivos = [busca, filtroCategoria, filtroCofre, filtroNatureza, filtroValorMin, filtroValorMax].filter(Boolean).length + (filtroTipo !== 'todos' ? 1 : 0)
 
   function abrirEditar(l: Lancamento) {
-    setEditando(l)
-    setEDescricao(l.descricao)
-    setEValor(String(l.valor))
-    setETipo(l.tipo_movimento)
-    setENatureza(l.natureza)
-    setECofreOrigem(l.cofre_origem_id || '')
-    setECofreDestino(l.cofre_destino_id || '')
-    setECatId(l.categoria_id || '')
-    setEData(l.data_lancamento)
-    setEObs(l.observacao || '')
-    setErroEdit('')
+    setEditando(l); setEDescricao(l.descricao); setEValor(String(l.valor))
+    setETipo(l.tipo_movimento); setENatureza(l.natureza); setECofreOrigem(l.cofre_origem_id || '')
+    setECofreDestino(l.cofre_destino_id || ''); setECatId(l.categoria_id || '')
+    setEData(l.data_lancamento); setEObs(l.observacao || ''); setErroEdit('')
   }
 
   async function salvarEdicao(e: React.FormEvent) {
-    e.preventDefault()
-    if (!editando) return
+    e.preventDefault(); if (!editando) return
     setLoadingAcao(true); setErroEdit('')
     try {
       const { lancamento } = await api.editarLancamento({
-        id: editando.id,
-        descricao: eDescricao,
-        valor: parseFloat(eValor),
-        tipo_movimento: eTipo,
-        natureza: eNatureza,
-        cofre_origem_id: eCofreOrigem || null,
-        cofre_destino_id: eCofreDestino || null,
-        categoria_id: eCatId || null,
-        data_lancamento: eData,
-        observacao: eObs || null,
+        id: editando.id, descricao: eDescricao, valor: parseFloat(eValor),
+        tipo_movimento: eTipo, natureza: eNatureza,
+        cofre_origem_id: eCofreOrigem || null, cofre_destino_id: eCofreDestino || null,
+        categoria_id: eCatId || null, data_lancamento: eData, observacao: eObs || null,
       })
       setLancamentos(prev => prev.map(l => l.id === lancamento.id ? { ...l, ...lancamento } : l))
       setEditando(null)
-    } catch (err: any) {
-      setErroEdit(err.message)
-    } finally {
-      setLoadingAcao(false)
-    }
+    } catch (err: any) { setErroEdit(err.message) } finally { setLoadingAcao(false) }
   }
 
   async function handleExcluir(id: string) {
     setLoadingAcao(true)
     try {
       await api.excluirLancamento(id)
-      setLancamentos(prev => prev.filter(l => l.id !== id))
-      setExcluindo(null)
-    } catch (e: any) {
-      alert('Erro ao excluir: ' + e.message)
-    } finally {
-      setLoadingAcao(false)
-    }
+      setLancamentos(prev => prev.filter(l => l.id !== id)); setExcluindo(null)
+    } catch (e: any) { alert('Erro ao excluir: ' + e.message) } finally { setLoadingAcao(false) }
   }
 
-  // Importar CSV
   async function importarCSV(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const file = e.target.files?.[0]; if (!file) return
     const texto = await file.text()
     const linhas = texto.split('\n').filter(l => l.trim())
     const header = linhas[0].toLowerCase()
-    
-    // Formato esperado: data,descricao,valor,tipo,natureza,cofre
     if (!header.includes('descricao') && !header.includes('valor')) {
-      alert('Formato inválido. O CSV precisa ter colunas: data, descricao, valor, tipo, natureza, cofre')
-      return
+      alert('Formato inválido. O CSV precisa ter colunas: data, descricao, valor, tipo, natureza, cofre'); return
     }
-
     const cols = linhas[0].split(',').map(c => c.trim().toLowerCase())
-    const iData = cols.indexOf('data')
-    const iDesc = cols.indexOf('descricao')
-    const iValor = cols.indexOf('valor')
-    const iTipo = cols.indexOf('tipo')
-    const iNat = cols.indexOf('natureza')
-    const iCofre = cols.indexOf('cofre')
-
+    const iData = cols.indexOf('data'), iDesc = cols.indexOf('descricao'), iValor = cols.indexOf('valor')
+    const iTipo = cols.indexOf('tipo'), iNat = cols.indexOf('natureza'), iCofre = cols.indexOf('cofre')
     let importados = 0
     for (let i = 1; i < linhas.length; i++) {
       const c = linhas[i].split(',').map(s => s.trim().replace(/"/g, ''))
@@ -149,21 +163,58 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
       try {
         const natureza: NaturezaLancamento = (c[iNat] as NaturezaLancamento) || 'saida'
         const { lancamento } = await api.criarLancamento({
-          descricao: c[iDesc],
-          valor: parseFloat(c[iValor].replace(',', '.')),
-          tipo_movimento: (c[iTipo] as TipoMovimento) || 'debito',
-          natureza,
+          descricao: c[iDesc], valor: parseFloat(c[iValor].replace(',', '.')),
+          tipo_movimento: (c[iTipo] as TipoMovimento) || 'debito', natureza,
           cofre_origem_id: natureza === 'saida' ? (cofre?.id || null) : null,
           cofre_destino_id: natureza === 'entrada' ? (cofre?.id || null) : null,
-          data_lancamento: c[iData] || new Date().toISOString().split('T')[0],
-          origem_registro: 'csv',
+          data_lancamento: c[iData] || new Date().toISOString().split('T')[0], origem_registro: 'csv',
         })
-        setLancamentos(prev => [lancamento, ...prev])
-        importados++
+        setLancamentos(prev => [lancamento, ...prev]); importados++
       } catch { }
     }
-    alert(`${importados} lançamento(s) importado(s) com sucesso!`)
-    e.target.value = ''
+    alert(`${importados} lançamento(s) importado(s) com sucesso!`); e.target.value = ''
+  }
+
+  // Importar OFX
+  async function importarOFX(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; if (!file) return
+    const texto = await file.text()
+    const transacoes: any[] = []
+    const regex = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi
+    let match
+    while ((match = regex.exec(texto)) !== null) {
+      const bloco = match[1]
+      const get = (tag: string) => {
+        const m = bloco.match(new RegExp(`<${tag}>([^<\n\r]+)`))
+        return m ? m[1].trim() : ''
+      }
+      const valor = parseFloat(get('TRNAMT').replace(',', '.'))
+      const dtbrute = get('DTPOSTED')
+      const ano = dtbrute.slice(0, 4), mes = dtbrute.slice(4, 6), dia = dtbrute.slice(6, 8)
+      const data = `${ano}-${mes}-${dia}`
+      const memo = get('MEMO') || get('NAME') || 'Lançamento OFX'
+      const trntype = get('TRNTYPE').toLowerCase()
+      if (!valor || !data) continue
+      transacoes.push({ valor: Math.abs(valor), data, memo, trntype, natureza: valor >= 0 ? 'entrada' : 'saida' })
+    }
+
+    if (transacoes.length === 0) { alert('Nenhuma transação encontrada no arquivo OFX.'); return }
+
+    const cofre = cofres[0] // usa o primeiro cofre por padrão
+    let importados = 0
+    for (const t of transacoes) {
+      try {
+        const tipo: TipoMovimento = t.trntype === 'credit' ? 'receita' : t.trntype === 'debit' ? 'debito' : 'pix'
+        const { lancamento } = await api.criarLancamento({
+          descricao: t.memo, valor: t.valor, tipo_movimento: tipo, natureza: t.natureza,
+          cofre_origem_id: t.natureza === 'saida' ? (cofre?.id || null) : null,
+          cofre_destino_id: t.natureza === 'entrada' ? (cofre?.id || null) : null,
+          data_lancamento: t.data, origem_registro: 'ofx',
+        })
+        setLancamentos(prev => [lancamento, ...prev]); importados++
+      } catch { }
+    }
+    alert(`${importados} de ${transacoes.length} transações importadas do OFX!`); e.target.value = ''
   }
 
   const S: React.CSSProperties = { width: '100%', padding: '10px 13px', background: '#111827', border: '1px solid #1a2540', borderRadius: 10, color: '#e8f0ff', fontSize: 13 }
@@ -178,31 +229,31 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
           <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Lançamentos</div>
           <div style={{ fontSize: 28, fontWeight: 800 }}>Rastreamento Completo</div>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <label style={{ padding: '10px 16px', borderRadius: 12, border: '1px solid #1a2540', background: '#0d1220', color: '#8ba4c8', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
-            📂 Importar CSV
-            <input type="file" accept=".csv" onChange={importarCSV} style={{ display: 'none' }} />
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <label style={{ padding: '10px 14px', borderRadius: 12, border: '1px solid #1a2540', background: '#0d1220', color: '#8ba4c8', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+            📊 CSV <input type="file" accept=".csv" onChange={importarCSV} style={{ display: 'none' }} />
+          </label>
+          <label style={{ padding: '10px 14px', borderRadius: 12, border: '1px solid #1a2540', background: '#0d1220', color: '#8ba4c8', fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+            🏦 OFX <input type="file" accept=".ofx,.qfx" onChange={importarOFX} style={{ display: 'none' }} />
           </label>
           <button onClick={() => setShowIA(true)} style={{ padding: '10px 20px', borderRadius: 12, border: 'none', background: '#00d4ff', color: '#05080f', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>+ Novo lançamento</button>
         </div>
       </div>
 
       {/* Seletor de mês */}
-      <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 14, padding: '14px 18px', marginBottom: 20 }}>
+      <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 11, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 1 }}>Período:</span>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flex: 1 }}>
             {MESES.map(m => (
-              <button key={m.num} onClick={() => carregarMes(m.num, filtroAno)}
-                style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, background: filtroMes === m.num ? '#00d4ff22' : 'transparent', border: `1px solid ${filtroMes === m.num ? '#00d4ff60' : '#1a2540'}`, color: filtroMes === m.num ? '#00d4ff' : '#5a7aa8' }}>
+              <button key={m.num} onClick={() => carregarMes(m.num, filtroAno)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, background: filtroMes === m.num ? '#00d4ff22' : 'transparent', border: `1px solid ${filtroMes === m.num ? '#00d4ff60' : '#1a2540'}`, color: filtroMes === m.num ? '#00d4ff' : '#5a7aa8' }}>
                 {m.label.slice(0, 3)}
               </button>
             ))}
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
             {anos.map(a => (
-              <button key={a} onClick={() => carregarMes(filtroMes, a)}
-                style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, background: filtroAno === a ? '#9b6dff22' : 'transparent', border: `1px solid ${filtroAno === a ? '#9b6dff60' : '#1a2540'}`, color: filtroAno === a ? '#9b6dff' : '#5a7aa8' }}>
+              <button key={a} onClick={() => carregarMes(filtroMes, a)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, background: filtroAno === a ? '#9b6dff22' : 'transparent', border: `1px solid ${filtroAno === a ? '#9b6dff60' : '#1a2540'}`, color: filtroAno === a ? '#9b6dff' : '#5a7aa8' }}>
                 {a}
               </button>
             ))}
@@ -210,24 +261,90 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
         </div>
       </div>
 
-      {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 20 }}>
-        {[
-          { label: `Entradas — ${nomeMes(filtroMes)}`, valor: formatMoeda(totalEntrada), cor: '#00e5a0' },
-          { label: `Saídas — ${nomeMes(filtroMes)}`, valor: formatMoeda(totalSaida), cor: '#ff4060' },
-          { label: 'Saldo do período', valor: formatMoeda(totalEntrada - totalSaida), cor: totalEntrada - totalSaida >= 0 ? '#00d4ff' : '#ff4060' },
-        ].map((k, i) => (
-          <div key={i} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 14, padding: '16px 18px' }}>
-            <div style={{ fontSize: 11, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>{k.label}</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: k.cor }}>{k.valor}</div>
+      {/* Barra de busca + filtros avançados */}
+      <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div style={{ flex: 1, position: 'relative' }}>
+            <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 15, color: '#5a7aa8' }}>🔍</span>
+            <input
+              value={busca} onChange={e => setBusca(e.target.value)}
+              placeholder="Buscar por descrição, categoria..."
+              style={{ ...S, paddingLeft: 36, marginBottom: 0 }}
+            />
           </div>
-        ))}
+          <button onClick={() => setShowFiltrosAvancados(!showFiltrosAvancados)} style={{ padding: '10px 16px', borderRadius: 10, border: `1px solid ${showFiltrosAvancados || filtrosAtivos > 0 ? '#00d4ff60' : '#1a2540'}`, background: filtrosAtivos > 0 ? '#00d4ff15' : '#111827', color: filtrosAtivos > 0 ? '#00d4ff' : '#8ba4c8', fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            ⚙ Filtros {filtrosAtivos > 0 ? `(${filtrosAtivos})` : ''}
+          </button>
+          {filtrosAtivos > 0 && (
+            <button onClick={limparFiltrosAvancados} style={{ padding: '10px 14px', borderRadius: 10, border: '1px solid #ff406040', background: '#ff406010', color: '#ff6080', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}>✕ Limpar</button>
+          )}
+        </div>
+
+        {showFiltrosAvancados && (
+          <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #1a2540', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+            <div>
+              <label style={L}>Natureza</label>
+              <select value={filtroNatureza} onChange={e => setFiltroNatureza(e.target.value)} style={{ ...S, appearance: 'none' }}>
+                <option value="">Todas</option>
+                <option value="entrada">Entradas</option>
+                <option value="saida">Saídas</option>
+                <option value="transferencia">Transferências</option>
+              </select>
+            </div>
+            <div>
+              <label style={L}>Categoria</label>
+              <select value={filtroCategoria} onChange={e => setFiltroCategoria(e.target.value)} style={{ ...S, appearance: 'none' }}>
+                <option value="">Todas</option>
+                {categorias.map(c => <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={L}>Cofre</label>
+              <select value={filtroCofre} onChange={e => setFiltroCofre(e.target.value)} style={{ ...S, appearance: 'none' }}>
+                <option value="">Todos</option>
+                {cofres.map(c => <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={L}>Valor mínimo</label>
+              <input value={filtroValorMin} onChange={e => setFiltroValorMin(e.target.value)} type="number" placeholder="R$ 0,00" style={S} />
+            </div>
+            <div>
+              <label style={L}>Valor máximo</label>
+              <input value={filtroValorMax} onChange={e => setFiltroValorMax(e.target.value)} type="number" placeholder="R$ 9.999,00" style={S} />
+            </div>
+            <div>
+              <label style={L}>Ordenar por</label>
+              <select value={ordenacao} onChange={e => setOrdenacao(e.target.value as any)} style={{ ...S, appearance: 'none' }}>
+                <option value="data_desc">Data (mais recente)</option>
+                <option value="data_asc">Data (mais antigo)</option>
+                <option value="valor_desc">Valor (maior)</option>
+                <option value="valor_asc">Valor (menor)</option>
+              </select>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Filtros por tipo */}
+      {/* Filtros rápidos por tipo */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
         {TIPOS_FILTRO.map(f => (
           <button key={f.id} onClick={() => setFiltroTipo(f.id)} style={{ padding: '7px 16px', borderRadius: 20, cursor: 'pointer', background: filtroTipo === f.id ? '#00d4ff22' : '#0d1220', border: `1px solid ${filtroTipo === f.id ? '#00d4ff60' : '#1a2540'}`, color: filtroTipo === f.id ? '#00d4ff' : '#5a7aa8', fontSize: 12 }}>{f.label}</button>
+        ))}
+      </div>
+
+      {/* KPIs */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 16 }}>
+        {[
+          { label: 'Entradas', valor: formatMoeda(totalEntrada), cor: '#00e5a0' },
+          { label: 'Saídas', valor: formatMoeda(totalSaida), cor: '#ff4060' },
+          { label: 'Saldo', valor: formatMoeda(totalEntrada - totalSaida), cor: totalEntrada - totalSaida >= 0 ? '#00d4ff' : '#ff4060' },
+          { label: 'Lançamentos', valor: String(filtradosOrdenados.length), cor: '#9b6dff' },
+        ].map((k, i) => (
+          <div key={i} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 12, padding: '14px 16px' }}>
+            <div style={{ fontSize: 10, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>{k.label}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: k.cor }}>{k.valor}</div>
+          </div>
         ))}
       </div>
 
@@ -241,17 +358,17 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
 
         {carregando ? (
           <div style={{ textAlign: 'center', padding: 48, color: '#5a7aa8', fontSize: 13 }}>Carregando...</div>
-        ) : filtrados.length === 0 ? (
+        ) : filtradosOrdenados.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 48, color: '#5a7aa8', fontSize: 13 }}>
-            Nenhum lançamento em {nomeMes(filtroMes)} de {filtroAno}
+            {filtrosAtivos > 0 ? 'Nenhum lançamento encontrado com esses filtros.' : `Nenhum lançamento em ${nomeMes(filtroMes)} de ${filtroAno}`}
           </div>
-        ) : filtrados.map((l, i) => (
-          <div key={l.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr 2fr 1fr 1fr 90px', padding: '13px 20px', alignItems: 'center', borderBottom: i < filtrados.length - 1 ? '1px solid #1a2540' : 'none', background: i % 2 === 0 ? 'transparent' : '#ffffff03' }}>
+        ) : filtradosOrdenados.map((l, i) => (
+          <div key={l.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr 2fr 1fr 1fr 90px', padding: '13px 20px', alignItems: 'center', borderBottom: i < filtradosOrdenados.length - 1 ? '1px solid #1a2540' : 'none', background: i % 2 === 0 ? 'transparent' : '#ffffff03' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ width: 32, height: 32, borderRadius: 9, background: '#111827', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>{(l.categoria as any)?.icone || '💸'}</div>
               <div>
                 <div style={{ fontSize: 13, fontWeight: 500 }}>{l.descricao}</div>
-                <div style={{ fontSize: 10, color: '#5a7aa8' }}>{formatDataCurta(l.data_lancamento)}</div>
+                <div style={{ fontSize: 10, color: '#5a7aa8' }}>{formatDataCurta(l.data_lancamento)}{l.observacao ? ` · ${l.observacao}` : ''}</div>
               </div>
             </div>
             <div><span style={{ background: (CORES_TIPO[l.tipo_movimento] || '#64748B') + '22', color: CORES_TIPO[l.tipo_movimento] || '#64748B', padding: '3px 10px', borderRadius: 20, fontSize: 11 }}>{LABELS_TIPO[l.tipo_movimento]}</span></div>
@@ -286,21 +403,15 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
                 <div>
                   <label style={L}>Natureza</label>
                   <select value={eNatureza} onChange={e => setENatureza(e.target.value as NaturezaLancamento)} style={{ ...S, appearance: 'none' }}>
-                    <option value="saida">Saída</option>
-                    <option value="entrada">Entrada</option>
-                    <option value="transferencia">Transferência</option>
+                    <option value="saida">Saída</option><option value="entrada">Entrada</option><option value="transferencia">Transferência</option>
                   </select>
                 </div>
                 <div>
                   <label style={L}>Tipo</label>
                   <select value={eTipo} onChange={e => setETipo(e.target.value as TipoMovimento)} style={{ ...S, appearance: 'none' }}>
-                    <option value="pix">PIX</option>
-                    <option value="debito">Débito</option>
-                    <option value="credito">Crédito</option>
-                    <option value="dinheiro">Dinheiro</option>
-                    <option value="receita">Receita</option>
-                    <option value="investimento">Investimento</option>
-                    <option value="transferencia">Transferência</option>
+                    <option value="pix">PIX</option><option value="debito">Débito</option><option value="credito">Crédito</option>
+                    <option value="dinheiro">Dinheiro</option><option value="receita">Receita</option>
+                    <option value="investimento">Investimento</option><option value="transferencia">Transferência</option>
                   </select>
                 </div>
               </div>

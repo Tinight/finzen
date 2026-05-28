@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import ModoCasal from '@/components/casal/ModoCasal'
 import type { Categoria } from '@/types'
 import { api } from '@/lib/api'
 
@@ -168,6 +169,7 @@ export default function PerfilClient({ perfil: perfilInicial, categorias: catsIn
           </div>
         </div>
       )}
+      <ModoCasal />
     </div>
   )
 }
