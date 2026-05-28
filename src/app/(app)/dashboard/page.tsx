@@ -26,8 +26,8 @@ export default async function DashboardPage() {
       .eq('user_id', user!.id).gte('data_lancamento', inicioHist).lte('data_lancamento', fim)
       .order('data_lancamento', { ascending: true }),
     supabase.from('lancamentos')
-      .select('id,descricao,valor,natureza,tipo_movimento,data_lancamento,cofre_origem_id,cofre_destino_id,categoria_id,categoria:categorias(id,nome,icone,cor),cofre_origem:cofres!cofre_origem_id(id,nome,tipo,cor,icone)')
-      .eq('user_id', user!.id).order('data_lancamento', { ascending: false }).limit(8),
+      .select('*, categoria:categorias(id,nome,icone,cor), cofre_origem:cofres!cofre_origem_id(id,nome,tipo,cor,icone), cofre_destino:cofres!cofre_destino_id(id,nome,tipo,cor,icone)')
+      .eq('user_id', user!.id).order('data_lancamento', { ascending: false }).order('created_at', { ascending: false }).limit(8),
     supabase.from('categorias').select('id,nome,icone,cor,tipo,ativo,user_id').or(`user_id.is.null,user_id.eq.${user!.id}`),
   ])
 
