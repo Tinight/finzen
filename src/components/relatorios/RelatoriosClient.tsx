@@ -322,7 +322,6 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
           )}
         </div>
       )}
-    </div>
 
       {showAnalise && (
         <AnaliseIAModal
