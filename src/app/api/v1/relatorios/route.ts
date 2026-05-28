@@ -12,7 +12,7 @@ export async function GET() {
   const [lancRes, cofresRes, recRes] = await Promise.all([
     supabase
       .from('lancamentos')
-      .select(`id, valor, natureza, tipo_movimento, data_lancamento, categoria_id,
+      .select(`id, descricao, valor, natureza, tipo_movimento, data_lancamento, categoria_id,
         cofre_origem_id, cofre_destino_id,
         categoria:categorias(id,nome,icone,cor),
         cofre_origem:cofres!cofre_origem_id(id,nome,tipo)`)

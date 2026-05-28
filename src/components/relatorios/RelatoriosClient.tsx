@@ -11,6 +11,7 @@ import {
 
 interface LancSimples {
   id: string
+  descricao: string
   valor: number
   natureza: string
   tipo_movimento: string
