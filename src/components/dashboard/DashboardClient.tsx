@@ -18,9 +18,11 @@ interface Props {
   mesAtualNum: number
   anoAtual: number
   historicoMeses?: { label: string; receitas: number; gastos: number; saldo: number }[]
+  parcelamentosAtivos?: any[]
+  recorrenciasAtivas?: any[]
 }
 
-export default function DashboardClient({ cofresIniciais, lancamentosMes, lancamentosRecentes, categorias, mesAtualNum, anoAtual, historicoMeses = [] }: Props) {
+export default function DashboardClient({ cofresIniciais, lancamentosMes, lancamentosRecentes, categorias, mesAtualNum, anoAtual, historicoMeses = [], parcelamentosAtivos = [], recorrenciasAtivas = [] }: Props) {
   const [cofres, setCofres] = useState(cofresIniciais)
   const [recentes, setRecentes] = useState(lancamentosRecentes)
   const [mesList, setMesList] = useState(lancamentosMes)
@@ -239,6 +241,71 @@ export default function DashboardClient({ cofresIniciais, lancamentosMes, lancam
           ))
         )}
       </div>
+
+      {/* Parcelamentos e Recorrências do mês */}
+      {(parcelamentosAtivos.length > 0 || recorrenciasAtivas.length > 0) && (
+        <div style={{ display: 'grid', gridTemplateColumns: parcelamentosAtivos.length > 0 && recorrenciasAtivas.length > 0 ? '1fr 1fr' : '1fr', gap: 16, marginTop: 0 }} className="grid-2col">
+          {parcelamentosAtivos.length > 0 && (
+            <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 22 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>📋 Parcelamentos Ativos</div>
+                <a href="/parcelamentos" style={{ fontSize: 12, color: '#9b6dff', textDecoration: 'none' }}>ver todos →</a>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {parcelamentosAtivos.slice(0, 4).map((p: any) => {
+                  const restantes = p.num_parcelas - p.parcelas_pagas
+                  const pct = p.num_parcelas > 0 ? (p.parcelas_pagas / p.num_parcelas) * 100 : 0
+                  return (
+                    <div key={p.id} style={{ background: '#111827', borderRadius: 10, padding: '10px 12px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                        <span style={{ fontSize: 12, fontWeight: 500 }}>{p.descricao}</span>
+                        <span style={{ fontSize: 12, color: '#9b6dff', fontWeight: 600 }}>{formatMoeda(p.valor_parcela)}/mês</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#5a7aa8', marginBottom: 5 }}>
+                        <span>{p.parcelas_pagas}/{p.num_parcelas} pagas</span>
+                        <span>{restantes} restantes</span>
+                      </div>
+                      <div style={{ height: 4, background: '#1a2540', borderRadius: 2, overflow: 'hidden' }}>
+                        <div style={{ height: '100%', width: `${pct}%`, background: pct === 100 ? '#00e5a0' : '#9b6dff', borderRadius: 2 }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid #1a2540', display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                <span style={{ color: '#5a7aa8' }}>Total mensal</span>
+                <span style={{ color: '#9b6dff', fontWeight: 700 }}>{formatMoeda(parcelamentosAtivos.reduce((a: number, p: any) => a + p.valor_parcela, 0))}</span>
+              </div>
+            </div>
+          )}
+
+          {recorrenciasAtivas.length > 0 && (
+            <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 22 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>🔁 Recorrências do Mês</div>
+                <a href="/recorrencias" style={{ fontSize: 12, color: '#00d4ff', textDecoration: 'none' }}>ver todas →</a>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {recorrenciasAtivas.slice(0, 5).map((r: any) => (
+                  <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', background: '#111827', borderRadius: 9 }}>
+                    <div>
+                      <div style={{ fontSize: 12, fontWeight: 500 }}>{r.descricao}</div>
+                      <div style={{ fontSize: 11, color: '#5a7aa8' }}>Todo dia {r.dia_vencimento}</div>
+                    </div>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: r.natureza === 'entrada' ? '#00e5a0' : '#e8f0ff' }}>
+                      {r.natureza === 'entrada' ? '+' : '-'}{formatMoeda(r.valor)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid #1a2540', display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                <span style={{ color: '#5a7aa8' }}>Saídas fixas/mês</span>
+                <span style={{ color: '#ff4060', fontWeight: 700 }}>{formatMoeda(recorrenciasAtivas.filter((r: any) => r.natureza === 'saida').reduce((a: number, r: any) => a + r.valor, 0))}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {showIA && <AssistenteIA cofres={cofres} categorias={categorias} onClose={() => setShowIA(false)} onSalvo={handleSalvo} />}
 

@@ -19,7 +19,7 @@ export default async function DashboardPage() {
   const inicioHist = `${inicioHistorico.getFullYear()}-${String(inicioHistorico.getMonth() + 1).padStart(2, '0')}-01`
 
   // 4 queries em paralelo (era 5 - removemos a duplicata)
-  const [cofresRes, lancMesRes, lancRecentesRes, catsRes] = await Promise.all([
+  const [cofresRes, lancMesRes, lancRecentesRes, catsRes, parcRes, recRes] = await Promise.all([
     supabase.from('cofres').select('*, cartao_detalhe:cartoes_detalhe(*)').eq('user_id', user!.id).eq('ativo', true).order('ordem'),
     supabase.from('lancamentos')
       .select('id,descricao,valor,natureza,categoria_id,data_lancamento,cofre_origem_id,cofre_destino_id,tipo_movimento,categoria:categorias(id,nome,icone,cor)')
@@ -29,6 +29,8 @@ export default async function DashboardPage() {
       .select('*, categoria:categorias(id,nome,icone,cor), cofre_origem:cofres!cofre_origem_id(id,nome,tipo,cor,icone), cofre_destino:cofres!cofre_destino_id(id,nome,tipo,cor,icone)')
       .eq('user_id', user!.id).order('data_lancamento', { ascending: false }).order('created_at', { ascending: false }).limit(8),
     supabase.from('categorias').select('id,nome,icone,cor,tipo,ativo,user_id').or(`user_id.is.null,user_id.eq.${user!.id}`),
+    supabase.from('parcelamentos').select('id,descricao,valor_parcela,num_parcelas,parcelas_pagas').eq('user_id', user!.id).eq('ativo', true).order('created_at', { ascending: false }),
+    supabase.from('recorrencias').select('id,descricao,valor,natureza,dia_vencimento,proxima_data').eq('user_id', user!.id).eq('ativo', true).order('dia_vencimento'),
   ])
 
   const todosLancs = lancMesRes.data || []
@@ -60,6 +62,8 @@ export default async function DashboardPage() {
       mesAtualNum={mes}
       anoAtual={ano}
       historicoMeses={historicoMeses}
+      parcelamentosAtivos={parcRes.data || []}
+      recorrenciasAtivas={recRes.data || []}
     />
   )
 }
