@@ -61,22 +61,27 @@ export default function DashboardClient({ cofresIniciais, lancamentosMes, lancam
     return <span style={{ fontSize: 11, color: cor, marginLeft: 6 }}>{sinal}{Math.abs(pct).toFixed(0)}% vs mês ant.</span>
   }
 
-  function handleSalvo(novo: Lancamento) {
-    setRecentes(prev => [novo, ...prev].slice(0, 10))
-    const mesLanc = new Date(novo.data_lancamento + 'T00:00:00').getMonth() + 1
-    if (mesLanc === mesAtualNum) {
-      setMesList(prev => [...prev, { id: novo.id, valor: novo.valor, natureza: novo.natureza, categoria_id: novo.categoria_id, categoria: novo.categoria }])
-    }
-    setCofres(prev => prev.map(c => {
-      let s = c.saldo_atual
-      if (novo.natureza === 'entrada' && c.id === novo.cofre_destino_id) s += novo.valor
-      if (novo.natureza === 'saida' && c.id === novo.cofre_origem_id) s -= novo.valor
-      if (novo.natureza === 'transferencia') {
-        if (c.id === novo.cofre_origem_id) s -= novo.valor
-        if (c.id === novo.cofre_destino_id) s += novo.valor
+  function handleSalvo(novo: any) {
+    // Parcelamento: não tem data_lancamento nem natureza diretamente
+    if (novo && novo.data_lancamento && novo.natureza) {
+      // É um lançamento simples
+      setRecentes(prev => [novo, ...prev].slice(0, 10))
+      const mesLanc = new Date(novo.data_lancamento + 'T00:00:00').getMonth() + 1
+      if (mesLanc === mesAtualNum) {
+        setMesList(prev => [...prev, { id: novo.id, valor: novo.valor, natureza: novo.natureza, categoria_id: novo.categoria_id, categoria: novo.categoria }])
       }
-      return s !== c.saldo_atual ? { ...c, saldo_atual: s } : c
-    }))
+      setCofres(prev => prev.map(c => {
+        let s = c.saldo_atual
+        if (novo.natureza === 'entrada' && c.id === novo.cofre_destino_id) s += novo.valor
+        if (novo.natureza === 'saida' && c.id === novo.cofre_origem_id) s -= novo.valor
+        if (novo.natureza === 'transferencia') {
+          if (c.id === novo.cofre_origem_id) s -= novo.valor
+          if (c.id === novo.cofre_destino_id) s += novo.valor
+        }
+        return s !== c.saldo_atual ? { ...c, saldo_atual: s } : c
+      }))
+    }
+    // Para parcelamentos apenas fecha o modal
     setShowIA(false)
   }
 
