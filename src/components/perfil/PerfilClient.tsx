@@ -169,6 +169,29 @@ export default function PerfilClient({ perfil: perfilInicial, categorias: catsIn
           </div>
         </div>
       )}
+      {/* Backup */}
+      <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 24, marginTop: 20 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Backup de Dados</div>
+        <div style={{ fontSize: 12, color: '#5a7aa8', marginBottom: 16 }}>Exporte seus lançamentos em CSV ou JSON para guardar ou importar em outra ferramenta</div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {[1, 2, 3].map(mesesAtras => {
+            const d = new Date(); d.setMonth(d.getMonth() - (mesesAtras - 1))
+            const m = d.getMonth() + 1; const a = d.getFullYear()
+            const mesesNomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
+            return (
+              <a key={mesesAtras} href={`/api/v1/backup?mes=${m}&ano=${a}&formato=csv`} download
+                style={{ padding: '8px 16px', borderRadius: 10, background: '#111827', border: '1px solid #1a2540', color: '#8ba4c8', fontSize: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
+                📥 {mesesNomes[m - 1]}/{a}
+              </a>
+            )
+          })}
+          <a href="/api/v1/backup?formato=json" download
+            style={{ padding: '8px 16px', borderRadius: 10, background: '#111827', border: '1px solid #1a2540', color: '#8ba4c8', fontSize: 12, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
+            📋 JSON (mês atual)
+          </a>
+        </div>
+      </div>
+
       <ModoCasal />
     </div>
   )
