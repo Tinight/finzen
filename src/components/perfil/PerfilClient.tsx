@@ -1,6 +1,5 @@
 'use client'
 import { useState } from 'react'
-import ModoCasal from '@/components/casal/ModoCasal'
 import type { Categoria } from '@/types'
 import { api } from '@/lib/api'
 
@@ -192,7 +191,17 @@ export default function PerfilClient({ perfil: perfilInicial, categorias: catsIn
         </div>
       </div>
 
-      <ModoCasal />
+      {/* Link para Modo Casal */}
+      <a href="/casal" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#0d1220', border: '1px solid #9b6dff40', borderRadius: 16, padding: '20px 24px', marginTop: 20, textDecoration: 'none' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 44, height: 44, borderRadius: 12, background: '#9b6dff22', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>💑</div>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#e8f0ff' }}>Modo Casal</div>
+            <div style={{ fontSize: 12, color: '#5a7aa8', marginTop: 2 }}>Visualize as finanças do casal juntas</div>
+          </div>
+        </div>
+        <span style={{ color: '#9b6dff', fontSize: 18 }}>›</span>
+      </a>
     </div>
   )
 }

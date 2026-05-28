@@ -15,6 +15,7 @@ const NAV = [
   { href: '/investimentos', icon: '◎', label: 'Investimentos' },
   { href: '/metas', icon: '🎯', label: 'Metas' },
   { href: '/financiamentos', icon: '🏦', label: 'Financiamentos' },
+  { href: '/casal', icon: '💑', label: 'Modo Casal' },
   { href: '/perfil', icon: '👤', label: 'Perfil' },
 ]
 
