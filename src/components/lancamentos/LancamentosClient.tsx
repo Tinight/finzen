@@ -463,7 +463,7 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
 
       {showIA && (
         <AssistenteIA cofres={cofres} categorias={categorias} onClose={() => setShowIA(false)}
-          onSalvo={(novo) => { setLancamentos(prev => [novo, ...prev]); setShowIA(false) }} />
+          onSalvo={(novo) => { if (novo?.data_lancamento) setLancamentos(prev => [novo, ...prev]); setShowIA(false) }} />
       )}
     </div>
   )
