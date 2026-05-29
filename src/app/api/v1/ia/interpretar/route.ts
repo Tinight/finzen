@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { GoogleGenAI } from '@google/genai'
+import { GoogleGenerativeAI } from '@google/generative-ai'
 import { createClient } from '@/lib/supabase/server'
 
 export async function POST(request: NextRequest) {
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     const apiKey = process.env.GEMINI_API_KEY
     if (!apiKey) return NextResponse.json({ erro: 'gemini_nao_configurado' }, { status: 500 })
 
-    const ai = new GoogleGenAI({ apiKey })
+    const ai = new GoogleGenerativeAI(apiKey)
 
     const listaCofres = cofres.map((c: any) =>
       `- id: ${c.id} | nome: "${c.nome}" | tipo: ${c.tipo} | saldo: R$${(c.saldo_atual || 0).toFixed(2)}`
@@ -115,12 +115,11 @@ EXEMPLOS:
 
 Responda SOMENTE o JSON.`
 
-    const response = await ai.models.generateContent({
-      model: 'models/gemini-1.5-flash-latest',
-      contents: prompt,
-    })
+    const model = ai.getGenerativeModel({ model: 'gemini-2.5-flash' })
+    const result = await model.generateContent(prompt)
+    const response = result.response
 
-    const texto = response.text?.trim() || ''
+    const texto = response.text()?.trim() || ''
     const limpo = texto.replace(/```json/gi, '').replace(/```/g, '').trim()
     const match = limpo.match(/\{[\s\S]*\}/)
     if (!match) throw new Error('IA retornou formato inválido')
