@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { GoogleGenAI } from '@google/genai'
+import { GoogleGenerativeAI } from '@google/generative-ai'
 import { createClient } from '@/lib/supabase/server'
 
 export async function POST(request: NextRequest) {
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     const apiKey = process.env.GEMINI_API_KEY
     if (!apiKey) return NextResponse.json({ erro: 'gemini_nao_configurado' }, { status: 500 })
 
-    const ai = new GoogleGenAI({ apiKey })
+    const ai = new GoogleGenerativeAI(apiKey)
 
     const totalReceitas = lancamentos.filter((l: any) => l.natureza === 'entrada').reduce((a: number, l: any) => a + l.valor, 0)
     const totalGastos = lancamentos.filter((l: any) => l.natureza === 'saida').reduce((a: number, l: any) => a + l.valor, 0)
@@ -53,12 +53,11 @@ Gere um JSON com esta estrutura exata (sem markdown, só o JSON):
 
 A nota_mes vai de 1 a 10 baseada na saúde financeira. O emoji_mood deve refletir a situação (😊 bom, 😐 neutro, 😟 atenção).`
 
-    const response = await ai.models.generateContent({
-      model: 'models/gemini-1.5-flash-latest',
-      contents: prompt,
-    })
+    const model = ai.getGenerativeModel({ model: 'gemini-2.5-flash' })
+    const result = await model.generateContent(prompt)
+    const response = result.response
 
-    const texto = response.text?.trim() || ''
+    const texto = response.text()?.trim() || ''
     const limpo = texto.replace(/```json/gi, '').replace(/```/g, '').trim()
     const match = limpo.match(/\{[\s\S]*\}/)
     if (!match) throw new Error('IA retornou formato inválido')

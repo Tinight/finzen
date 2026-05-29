@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { GoogleGenAI } from '@google/genai'
+import { GoogleGenerativeAI } from '@google/generative-ai'
 import { createClient } from '@/lib/supabase/server'
 
 export async function POST(request: NextRequest) {
@@ -66,7 +66,7 @@ ANO ATUAL - Total gasto: R$${lancAno.filter(l => l.natureza === 'saida').reduce(
 
     const histTexto = historico.slice(-8).map((h: any) => `${h.de === 'usuario' ? 'Usuário' : 'Assistente'}: ${h.texto}`).join('\n')
 
-    const ai = new GoogleGenAI({ apiKey })
+    const ai = new GoogleGenerativeAI(apiKey)
     const prompt = `Você é o assistente financeiro do Finzen. Responda perguntas sobre as finanças do usuário usando os dados reais abaixo.
 Seja direto, amigável e use os números reais. Se não souber algo, diga que não tem essa informação disponível.
 Responda em português, de forma concisa (máximo 3 parágrafos).
@@ -77,8 +77,9 @@ ${contexto}
 ${histTexto ? `HISTÓRICO:\n${histTexto}\n` : ''}
 Usuário: ${mensagem}`
 
-    const response = await ai.models.generateContent({ model: 'models/gemini-1.5-flash-latest', contents: prompt })
-    const resposta = response.text?.trim() || 'Desculpe, não consegui processar sua pergunta.'
+    const model = ai.getGenerativeModel({ model: 'gemini-2.5-flash' })
+    const result = await model.generateContent(prompt)
+    const resposta = result.response.text()?.trim() || 'Desculpe, não consegui processar sua pergunta.'
 
     return NextResponse.json({ resposta })
   } catch (error: any) {
