@@ -29,14 +29,17 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
   const isAuthPage = path.startsWith('/auth')
   const isApiRoute = path.startsWith('/api')
+  const isCallback = path === '/auth/callback'
+  const isReset = path === '/auth/reset'
 
   if (isApiRoute) return response
+  if (isCallback || isReset) return response  // OAuth callback e reset precisam passar livre
   if (!user && !isAuthPage) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
     return NextResponse.redirect(url)
   }
-  if (user && isAuthPage) {
+  if (user && path === '/auth/login') {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)
