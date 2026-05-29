@@ -77,7 +77,7 @@ ${contexto}
 ${histTexto ? `HISTÓRICO:\n${histTexto}\n` : ''}
 Usuário: ${mensagem}`
 
-    const response = await ai.models.generateContent({ model: 'gemini-2.0-flash', contents: prompt })
+    const response = await ai.models.generateContent({ model: 'gemini-1.5-flash', contents: prompt })
     const resposta = response.text?.trim() || 'Desculpe, não consegui processar sua pergunta.'
 
     return NextResponse.json({ resposta })
