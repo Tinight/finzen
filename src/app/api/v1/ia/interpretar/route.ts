@@ -1,12 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { createClient } from '@/lib/supabase/server'
+import { rateLimit, LIMITS } from '@/lib/rateLimit'
 
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ erro: 'nao_autenticado' }, { status: 401 })
+
+    // Rate limiting: 15 requests/min por usuário nas APIs de IA
+    const rl = rateLimit(`ia:${user.id}`, LIMITS.IA)
+    if (!rl.ok) {
+      return NextResponse.json(
+        { erro: 'muitas_requisicoes', mensagem: `Muitas requisições. Tente novamente em ${rl.retryAfter}s.` },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfter) } }
+      )
+    }
 
     const { mensagem, cofres = [], categorias = [], historico = [] } = await request.json()
     if (!mensagem?.trim()) return NextResponse.json({ erro: 'mensagem_vazia' }, { status: 400 })
