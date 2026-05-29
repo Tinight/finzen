@@ -11,9 +11,9 @@ const store = new Map<string, RateLimitEntry>()
 // Limpa entradas antigas a cada 5 minutos
 setInterval(() => {
   const now = Date.now()
-  for (const [key, entry] of store.entries()) {
+  Array.from(store.entries()).forEach(([key, entry]) => {
     if (entry.resetAt < now) store.delete(key)
-  }
+  })
 }, 5 * 60 * 1000)
 
 interface RateLimitOptions {
