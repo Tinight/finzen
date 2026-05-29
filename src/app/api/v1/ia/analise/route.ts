@@ -54,7 +54,7 @@ Gere um JSON com esta estrutura exata (sem markdown, só o JSON):
 A nota_mes vai de 1 a 10 baseada na saúde financeira. O emoji_mood deve refletir a situação (😊 bom, 😐 neutro, 😟 atenção).`
 
     const response = await ai.models.generateContent({
-      model: 'gemini-1.5-flash',
+      model: 'models/gemini-1.5-flash-latest',
       contents: prompt,
     })
 
