@@ -1,4 +1,5 @@
 'use client'
+import CurrencyInput from '@/components/ui/CurrencyInput'
 import { useState } from 'react'
 import { api } from '@/lib/api'
 import type { TipoCofre } from '@/types'
@@ -35,6 +36,13 @@ export default function Onboarding({ onConcluir }: Props) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#05080f', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <div style={{ width: '100%', maxWidth: 480, background: '#0d1220', border: '1px solid #1a2540', borderRadius: 24, padding: '40px 32px' }}>
+        {/* Botão Skip */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+          <button onClick={onConcluir} style={{ background: 'none', border: 'none', color: '#5a7aa8', fontSize: 13, cursor: 'pointer', padding: '4px 8px' }}>
+            Pular tutorial →
+          </button>
+        </div>
+
         <div style={{ marginBottom: 32 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#5a7aa8', marginBottom: 8 }}>
             <span>Passo {passo} de 4</span><span>{Math.round(progresso)}%</span>
@@ -76,7 +84,7 @@ export default function Onboarding({ onConcluir }: Props) {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
               <input value={nomeCofre} onChange={e => setNomeCofre(e.target.value)} placeholder={`Ex: ${tipoCofre === 'banco' ? 'Nubank' : tipoCofre === 'cartao' ? 'Nubank Gold' : tipoCofre === 'dinheiro' ? 'Carteira' : 'XP Investimentos'}`} style={S} />
-              <input value={saldoCofre} onChange={e => setSaldoCofre(e.target.value)} type="number" step="0.01" placeholder="Saldo atual (R$) — pode ser 0" style={S} />
+              <CurrencyInput value={saldoCofre} onChange={(v) => setSaldoCofre(v)} placeholder="Saldo atual (R$) — pode ser 0" style={S} />
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               <button onClick={() => setPasso(3)} style={{ flex: 1, padding: 13, borderRadius: 12, border: '1px solid #1a2540', background: 'transparent', color: '#5a7aa8', fontSize: 13, cursor: 'pointer' }}>Pular</button>

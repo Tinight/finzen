@@ -1,4 +1,5 @@
 'use client'
+import CurrencyInput from '@/components/ui/CurrencyInput'
 import React, { useState, useMemo } from 'react'
 import type { Investimento, Cofre, TipoInvestimento } from '@/types'
 import { formatMoeda, formatMoedaCurto } from '@/lib/utils'
@@ -240,7 +241,7 @@ export default function InvestimentosClient({ investimentosIniciais, cofres }: P
                   {cofres.map(c => <option key={c.id} value={c.id}>{c.icone} {c.nome} — {formatMoeda(c.saldo_atual)}</option>)}
                 </select>
               </div>
-              <div><label style={L}>Valor do aporte inicial</label><input value={valorAporte} onChange={e => setValorAporte(e.target.value)} type="number" step="0.01" required placeholder="0,00" style={S} /></div>
+              <div><label style={L}>Valor do aporte inicial</label><CurrencyInput value={valorAporte} onChange={(v) => setValorAporte(v)} placeholder="0,00" style={S} required /></div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div><label style={L}>Quantidade (opcional)</label><input value={qtd} onChange={e => setQtd(e.target.value)} type="number" step="any" placeholder="0" style={S} /></div>
                 <div><label style={L}>Preço unitário (opcional)</label><input value={preco} onChange={e => setPreco(e.target.value)} type="number" step="0.0001" placeholder="0,00" style={S} /></div>
@@ -272,7 +273,7 @@ export default function InvestimentosClient({ investimentosIniciais, cofres }: P
                   {cofres.map(c => <option key={c.id} value={c.id}>{c.icone} {c.nome} — {formatMoeda(c.saldo_atual)}</option>)}
                 </select>
               </div>
-              <div><label style={L}>Valor do aporte</label><input value={aValor} onChange={e => setAValor(e.target.value)} type="number" step="0.01" required placeholder="0,00" style={S} /></div>
+              <div><label style={L}>Valor do aporte</label><CurrencyInput value={aValor} onChange={(v) => setAValor(v)} placeholder="0,00" style={S} required /></div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div><label style={L}>Quantidade (opcional)</label><input value={aQtd} onChange={e => setAQtd(e.target.value)} type="number" step="any" placeholder="0" style={S} /></div>
                 <div><label style={L}>Preço unitário (opcional)</label><input value={aPreco} onChange={e => setAPreco(e.target.value)} type="number" step="0.0001" placeholder="0,00" style={S} /></div>

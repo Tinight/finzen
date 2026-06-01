@@ -1,4 +1,5 @@
 'use client'
+import CurrencyInput from '@/components/ui/CurrencyInput'
 import React, { useState } from 'react'
 import type { Cofre, TipoCofre } from '@/types'
 import { formatMoeda, ICONES_COFRE, LABELS_COFRE, getCartaoDetalhe } from '@/lib/utils'
@@ -212,11 +213,11 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
               )}
               <div><label style={L}>Nome</label><input value={nome} onChange={e => setNome(e.target.value)} required placeholder={tipo === 'banco' ? 'Bradesco C/C' : tipo === 'cartao' ? 'Nubank' : tipo === 'corretora' ? 'XP' : 'Carteira'} style={S} /></div>
               {!editando && (
-                <div><label style={L}>Saldo atual</label><input value={saldo} onChange={e => setSaldo(e.target.value)} type="number" step="0.01" placeholder="0,00" style={S} /></div>
+                <div><label style={L}>Saldo atual</label><CurrencyInput value={saldo} onChange={(v) => setSaldo(v)} placeholder="0,00" style={S} /></div>
               )}
               {tipo === 'cartao' && (
                 <>
-                  <div><label style={L}>Limite total</label><input value={limite} onChange={e => setLimite(e.target.value)} type="number" step="0.01" required={!editando} placeholder="5000,00" style={S} /></div>
+                  <div><label style={L}>Limite total</label><CurrencyInput value={limite} onChange={(v) => setLimite(v)} placeholder="5000,00" style={S} /></div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                     <div><label style={L}>Dia vencimento</label><input value={venc} onChange={e => setVenc(e.target.value)} type="number" min="1" max="31" placeholder="5" style={S} /></div>
                     <div><label style={L}>Dia fechamento</label><input value={fecha} onChange={e => setFecha(e.target.value)} type="number" min="1" max="31" placeholder="28" style={S} /></div>

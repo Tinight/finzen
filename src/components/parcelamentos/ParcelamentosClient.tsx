@@ -1,4 +1,5 @@
 'use client'
+import CurrencyInput from '@/components/ui/CurrencyInput'
 import { useState } from 'react'
 import type { Parcelamento, Cofre, Categoria } from '@/types'
 import { formatMoeda, formatDataCurta, nomeMes } from '@/lib/utils'
@@ -149,7 +150,7 @@ export default function ParcelamentosClient({ parcelamentosIniciais, cofres, cat
             <form onSubmit={criar} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div><label style={L}>Descrição</label><input value={descricao} onChange={e => setDescricao(e.target.value)} required placeholder="Ex: iPhone 15" style={S} /></div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div><label style={L}>Valor total (R$)</label><input value={valorTotal} onChange={e => setValorTotal(e.target.value)} type="number" step="0.01" required placeholder="1.200,00" style={S} /></div>
+                <div><label style={L}>Valor total (R$)</label><CurrencyInput value={valorTotal} onChange={(v) => setValorTotal(v)} placeholder="1.200,00" style={S} /></div>
                 <div><label style={L}>Nº de parcelas</label><input value={numParcelas} onChange={e => setNumParcelas(e.target.value)} type="number" min="2" max="60" required style={S} /></div>
               </div>
               {valorTotal && numParcelas && (

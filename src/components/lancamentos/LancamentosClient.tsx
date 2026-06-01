@@ -1,4 +1,5 @@
 'use client'
+import CurrencyInput from '@/components/ui/CurrencyInput'
 import React, { useState, useMemo } from 'react'
 import SugestaoCategoria from './SugestaoCategoria'
 import type { Lancamento, Cofre, Categoria, TipoMovimento, NaturezaLancamento } from '@/types'
@@ -405,7 +406,7 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
             <form onSubmit={salvarEdicao} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
               <div><label style={L}>Descrição</label><input value={eDescricao} onChange={e => setEDescricao(e.target.value)} required style={S} /></div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div><label style={L}>Valor</label><input value={eValor} onChange={e => setEValor(e.target.value)} type="number" step="0.01" required style={S} /></div>
+                <div><label style={L}>Valor</label><CurrencyInput value={eValor} onChange={(v) => setEValor(v)} style={S} /></div>
                 <div><label style={L}>Data</label><input value={eData} onChange={e => setEData(e.target.value)} type="date" required style={S} /></div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
