@@ -133,7 +133,7 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
       <div style={{ background: 'linear-gradient(135deg, #091428, #0d1f3c)', border: '1px solid #00d4ff22', borderRadius: 18, padding: '24px 28px', marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <div style={{ fontSize: 11, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Patrimônio Líquido</div>
-          <div style={{ fontSize: 38, fontWeight: 800, color: '#00d4ff', letterSpacing: -1.5 }}>{formatMoeda(patrimonio)}</div>
+          <div style={{ fontSize: 'clamp(20px, 5vw, 38px)', fontWeight: 800, color: '#00d4ff', letterSpacing: -1, wordBreak: 'break-all' }}>{formatMoeda(patrimonio)}</div>
         </div>
         <div style={{ display: 'flex', gap: 32 }}>
           <div><div style={{ fontSize: 11, color: '#5a7aa8', marginBottom: 4 }}>↑ Ativos</div><div style={{ fontSize: 20, fontWeight: 700, color: '#00e5a0' }}>{formatMoeda(totalAtivos)}</div></div>
@@ -147,7 +147,7 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
         return (
           <div key={g.tipo} style={{ marginBottom: 24 }}>
             <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>{g.label}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }} className='grid-cofres-kpis'>
               {lista.map(c => {
                 const det = getCartaoDetalhe(c)
                 return (

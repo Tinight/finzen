@@ -59,8 +59,8 @@ export default function ParcelamentosClient({ parcelamentosIniciais, cofres, cat
   const totalDevendo = parcelamentos.reduce((a, p) => a + (p.valor_parcela * (p.num_parcelas - p.parcelas_pagas)), 0)
 
   return (
-    <div style={{ padding: 32, maxWidth: 1200 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28 }}>
+    <div style={{ padding: 'clamp(16px, 3vw, 32px)', maxWidth: 1200 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Compras</div>
           <div style={{ fontSize: 28, fontWeight: 800 }}>Parcelamentos</div>
@@ -71,7 +71,7 @@ export default function ParcelamentosClient({ parcelamentosIniciais, cofres, cat
       </div>
 
       {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }} className='grid-3col'>
         {[
           { label: 'Parcelamentos ativos', valor: String(parcelamentos.length), cor: '#00d4ff' },
           { label: 'Total em aberto', valor: formatMoeda(totalDevendo), cor: '#ff9f43' },
