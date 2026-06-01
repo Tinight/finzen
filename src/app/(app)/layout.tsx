@@ -18,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#05080f' }}>
+      {/* Auto-refresh de sessão */}
       <Sidebar nomeUsuario={nome} iniciaisUsuario={iniciais} />
       <main style={{ marginLeft: 220, flex: 1, minHeight: '100vh', paddingBottom: 60 }} className="main-content">
         {children}
