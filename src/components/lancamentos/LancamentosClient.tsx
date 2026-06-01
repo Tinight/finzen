@@ -232,7 +232,7 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
   const anos = [hoje.getFullYear() - 1, hoje.getFullYear(), hoje.getFullYear() + 1]
 
   return (
-    <div style={{ padding: 32, maxWidth: 1200 }}>
+    <div style={{ padding: 'clamp(16px, 3vw, 32px)', maxWidth: 1200 }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
         <div>
@@ -254,18 +254,16 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
       <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: modoData === 'custom' ? 12 : 0, flexWrap: 'wrap' }}>
           <button onClick={() => setModoData(modoData === 'mes' ? 'custom' : 'mes')} style={{ padding: '5px 12px', borderRadius: 20, border: `1px solid ${modoData === 'custom' ? '#9b6dff60' : '#1a2540'}`, background: modoData === 'custom' ? '#9b6dff22' : 'transparent', color: modoData === 'custom' ? '#9b6dff' : '#5a7aa8', fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap' }}>📅 Personalizado</button>
-          <span style={{ fontSize: 11, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 1 }}>Período:</span>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flex: 1 }}>
-            {MESES.map(m => (
-              <button key={m.num} onClick={() => carregarMes(m.num, filtroAno)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, background: filtroMes === m.num ? '#00d4ff22' : 'transparent', border: `1px solid ${filtroMes === m.num ? '#00d4ff60' : '#1a2540'}`, color: filtroMes === m.num ? '#00d4ff' : '#5a7aa8' }}>
-                {m.label.slice(0, 3)}
+          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', flex: 1, paddingBottom: 2, scrollbarWidth: 'none' }}>
+            {anos.map(a => (
+              <button key={a} onClick={() => carregarMes(filtroMes, a)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, flexShrink: 0, background: filtroAno === a ? '#9b6dff22' : 'transparent', border: `1px solid ${filtroAno === a ? '#9b6dff60' : '#1a2540'}`, color: filtroAno === a ? '#9b6dff' : '#5a7aa8' }}>
+                {a}
               </button>
             ))}
-          </div>
-          <div style={{ display: 'flex', gap: 6 }}>
-            {anos.map(a => (
-              <button key={a} onClick={() => carregarMes(filtroMes, a)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, background: filtroAno === a ? '#9b6dff22' : 'transparent', border: `1px solid ${filtroAno === a ? '#9b6dff60' : '#1a2540'}`, color: filtroAno === a ? '#9b6dff' : '#5a7aa8' }}>
-                {a}
+            <div style={{ width: 1, background: '#1a2540', flexShrink: 0, margin: '0 4px' }} />
+            {MESES.map(m => (
+              <button key={m.num} onClick={() => carregarMes(m.num, filtroAno)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, flexShrink: 0, background: filtroMes === m.num ? '#00d4ff22' : 'transparent', border: `1px solid ${filtroMes === m.num ? '#00d4ff60' : '#1a2540'}`, color: filtroMes === m.num ? '#00d4ff' : '#5a7aa8' }}>
+                {m.label.slice(0, 3)}
               </button>
             ))}
           </div>
@@ -338,9 +336,9 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
       </div>
 
       {/* Filtros rápidos por tipo */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
         {TIPOS_FILTRO.map(f => (
-          <button key={f.id} onClick={() => setFiltroTipo(f.id)} style={{ padding: '7px 16px', borderRadius: 20, cursor: 'pointer', background: filtroTipo === f.id ? '#00d4ff22' : '#0d1220', border: `1px solid ${filtroTipo === f.id ? '#00d4ff60' : '#1a2540'}`, color: filtroTipo === f.id ? '#00d4ff' : '#5a7aa8', fontSize: 12 }}>{f.label}</button>
+          <button key={f.id} onClick={() => setFiltroTipo(f.id)} style={{ padding: '7px 16px', borderRadius: 20, cursor: 'pointer', flexShrink: 0, background: filtroTipo === f.id ? '#00d4ff22' : '#0d1220', border: `1px solid ${filtroTipo === f.id ? '#00d4ff60' : '#1a2540'}`, color: filtroTipo === f.id ? '#00d4ff' : '#5a7aa8', fontSize: 12 }}>{f.label}</button>
         ))}
       </div>
 
@@ -361,7 +359,7 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
 
       {/* Tabela */}
       <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr 2fr 1fr 1fr 90px', padding: '12px 20px', background: '#111827', borderBottom: '1px solid #1a2540' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr 2fr 1fr 1fr 90px', padding: '12px 20px', background: '#111827', borderBottom: '1px solid #1a2540' }} className='tabela-header-desktop hide-mobile'>
           {['Descrição', 'Tipo', 'Origem / Destino', 'Categoria', 'Valor', ''].map((h, i) => (
             <div key={i} style={{ fontSize: 10, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 1, textAlign: i === 4 ? 'right' : 'left' }}>{h}</div>
           ))}

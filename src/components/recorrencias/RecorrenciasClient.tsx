@@ -93,8 +93,8 @@ export default function RecorrenciasClient({ recorrenciasIniciais, cofres, categ
   }
 
   return (
-    <div style={{ padding: 32, maxWidth: 1200 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28 }}>
+    <div style={{ padding: 'clamp(16px, 3vw, 32px)', maxWidth: 1200 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Automações</div>
           <div style={{ fontSize: 28, fontWeight: 800 }}>Recorrências</div>
@@ -106,7 +106,7 @@ export default function RecorrenciasClient({ recorrenciasIniciais, cofres, categ
       </div>
 
       {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }} className='grid-3col'>
         {[
           { label: 'Saídas fixas/mês', valor: formatMoeda(totalMensal), cor: '#ff4060' },
           { label: 'Entradas fixas/mês', valor: formatMoeda(totalReceitas), cor: '#00e5a0' },

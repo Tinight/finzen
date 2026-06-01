@@ -16,3 +16,36 @@ body {
 ::-webkit-scrollbar-thumb { background: #223058; border-radius: 4px; }
 
 input:focus, button:focus { outline: none; }
+
+/* ── MOBILE FIXES ─────────────────────────────────── */
+* { box-sizing: border-box; }
+
+/* Scroll horizontal sem scrollbar visível */
+.overflow-x-scroll { overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.overflow-x-scroll::-webkit-scrollbar { display: none; }
+
+@media (max-width: 768px) {
+  /* Esconde header de tabela no mobile */
+  .hide-mobile { display: none !important; }
+
+  /* Padding padrão do app no mobile */
+  .app-page { padding: 16px !important; }
+
+  /* KPIs em 2 colunas */
+  .grid-kpis { grid-template-columns: 1fr 1fr !important; }
+  .grid-cofres-kpis { grid-template-columns: 1fr 1fr !important; }
+  .grid-2col { grid-template-columns: 1fr !important; }
+  .grid-3col { grid-template-columns: 1fr 1fr !important; }
+
+  /* Fontes menores */
+  h1, .page-title { font-size: 22px !important; }
+
+  /* Botões em linha no header */
+  .header-actions { flex-wrap: wrap; gap: 8px !important; }
+
+  /* Modais full width no mobile */
+  .modal-content { padding: 20px 16px !important; border-radius: 16px !important; }
+
+  /* Inputs maiores no mobile (evita zoom iOS) */
+  input, select, textarea { font-size: 16px !important; }
+}
