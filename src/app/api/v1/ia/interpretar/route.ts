@@ -63,6 +63,13 @@ ${historicoTexto}
 
 MENSAGEM: "${mensagem}"
 
+REGRAS DE RECORRÊNCIA:
+- Se o usuário mencionar "todo mês", "mensalmente", "sempre no dia X", "todo dia X", "todo ano" → é uma RECORRÊNCIA
+- Recorrência: gasto ou receita que se repete automaticamente
+- Para recorrências: status="recorrencia", preencher dia_vencimento (dia do mês)
+- Exemplos: "todo mês pago 800 de aluguel no dia 5" → recorrencia, dia_vencimento=5, valor=800
+- Se não mencionar o dia → perguntar qual dia do mês
+
 REGRAS DE PARCELAMENTO (CRÍTICO):
 - Se o usuário mencionar "x vezes", "parcelas", "parcelado", "3x", "12x" etc → é um PARCELAMENTO
 - Parcelamento: o valor informado é o TOTAL, não a parcela. Ex: "1000 em 3x" = valor_total=1000, num_parcelas=3, valor_parcela=333.33
@@ -92,7 +99,7 @@ CATEGORIZAÇÃO AUTOMÁTICA:
 
 JSON DE RESPOSTA (sem markdown):
 {
-  "status": "completo" | "parcelamento" | "aguardando_tipo" | "aguardando_cofre" | "aguardando_categoria" | "fora_do_escopo",
+  "status": "completo" | "parcelamento" | "recorrencia" | "aguardando_tipo" | "aguardando_cofre" | "aguardando_categoria" | "fora_do_escopo",
   "mensagem_ia": "mensagem amigável",
   "lancamento": {
     "descricao": "string",
@@ -104,7 +111,8 @@ JSON DE RESPOSTA (sem markdown):
     "categoria_id": "uuid ou null",
     "data_lancamento": "${hoje}",
     "num_parcelas": null,
-    "valor_parcela": null
+    "valor_parcela": null,
+    "dia_vencimento": null
   },
   "opcoes": []
 }

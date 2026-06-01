@@ -17,6 +17,7 @@ const NAV = [
   { href: '/financiamentos', icon: '🏦', label: 'Financiamentos' },
   { href: '/casal', icon: '💑', label: 'Modo Casal' },
   { href: '/perfil', icon: '👤', label: 'Perfil' },
+  { href: '/configuracoes', icon: '⚙️', label: 'Configurações' },
 ]
 
 const NAV_MOBILE = [

@@ -152,7 +152,13 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
               {lista.map(c => {
                 const det = getCartaoDetalhe(c)
                 return (
-                  <div key={c.id} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 18, position: 'relative' }}>
+                  <div key={c.id}
+                    draggable
+                    onDragStart={() => handleDragStart(c.id)}
+                    onDragOver={e => handleDragOver(e, c.id)}
+                    onDrop={() => handleDrop(c.id)}
+                    onDragEnd={() => { setDragging(null); setDragOver(null) }}
+                    style={{ background: '#0d1220', border: `1px solid ${dragOver === c.id ? '#00d4ff60' : '#1a2540'}`, borderRadius: 16, padding: 18, position: 'relative', cursor: 'grab', opacity: dragging === c.id ? 0.5 : 1, transition: 'all 0.15s' }}>
                     {/* Ações */}
                     <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 6 }}>
                       <button onClick={() => abrirEditar(c)} style={{ width: 26, height: 26, borderRadius: 7, background: '#1a2540', border: '1px solid #223058', color: '#8ba4c8', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Editar">✏️</button>
