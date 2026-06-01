@@ -4,6 +4,7 @@ import type { Cofre, Lancamento, Categoria } from '@/types'
 import { formatMoeda, formatMoedaCurto, formatDataCurta, CORES_TIPO, LABELS_TIPO, nomeMes } from '@/lib/utils'
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import AssistenteIA from '@/components/ia/AssistenteIA'
+import Onboarding from '@/components/onboarding/Onboarding'
 import { api } from '@/lib/api'
 
 interface LancamentoSimples {
@@ -27,6 +28,19 @@ export default function DashboardClient({ cofresIniciais, lancamentosMes, lancam
   const [recentes, setRecentes] = useState(lancamentosRecentes)
   const [mesList, setMesList] = useState(lancamentosMes)
   const [showIA, setShowIA] = useState(false)
+  const [showOnboarding, setShowOnboarding] = useState(false)
+
+  // Verificar se é primeiro acesso
+  React.useEffect(() => {
+    fetch('/api/v1/onboarding').then(r => r.json()).then(d => {
+      if (!d.concluido) setShowOnboarding(true)
+    }).catch(() => {})
+  }, [])
+
+  async function concluirOnboarding() {
+    await fetch('/api/v1/onboarding', { method: 'POST' })
+    setShowOnboarding(false)
+  }
   const [cofreDetalhes, setCofreDetalhes] = useState<Cofre | null>(null)
   const [lancsCofre, setLancsCofre] = useState<Lancamento[]>([])
   const [loadingCofre, setLoadingCofre] = useState(false)
@@ -313,6 +327,7 @@ export default function DashboardClient({ cofresIniciais, lancamentosMes, lancam
       )}
 
       {showIA && <AssistenteIA cofres={cofres} categorias={categorias} onClose={() => setShowIA(false)} onSalvo={handleSalvo} />}
+      {showOnboarding && <Onboarding onConcluir={concluirOnboarding} />}
 
       {/* Modal cofre */}
       {cofreDetalhes && (

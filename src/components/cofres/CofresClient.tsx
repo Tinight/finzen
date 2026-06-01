@@ -29,6 +29,24 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
     { tipo: 'dinheiro', label: 'Dinheiro Físico', cor: '#ffd166' },
   ] as const
 
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [dragOver, setDragOver] = useState<string | null>(null)
+
+  function handleDragStart(id: string) { setDragging(id) }
+  function handleDragOver(e: React.DragEvent, id: string) { e.preventDefault(); setDragOver(id) }
+  async function handleDrop(targetId: string) {
+    if (!dragging || dragging === targetId) { setDragging(null); setDragOver(null); return }
+    const dragIdx = cofres.findIndex(c => c.id === dragging)
+    const targetIdx = cofres.findIndex(c => c.id === targetId)
+    const novaLista = [...cofres]
+    const [removed] = novaLista.splice(dragIdx, 1)
+    novaLista.splice(targetIdx, 0, removed)
+    setCofres(novaLista)
+    setDragging(null); setDragOver(null)
+    // Salvar nova ordem
+    await Promise.all(novaLista.map((c, i) => api.editarCofre({ id: c.id, ordem: i + 1 })))
+  }
+
   function abrirNovo() {
     setEditando(null)
     setTipo('banco'); setNome(''); setSaldo(''); setLimite(''); setVenc(''); setFecha('')
