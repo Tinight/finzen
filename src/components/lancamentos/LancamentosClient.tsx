@@ -1,5 +1,6 @@
 'use client'
 import React, { useState, useMemo } from 'react'
+import SugestaoCategoria from './SugestaoCategoria'
 import type { Lancamento, Cofre, Categoria, TipoMovimento, NaturezaLancamento } from '@/types'
 import { formatMoeda, formatDataCurta, CORES_TIPO, LABELS_TIPO, nomeMes } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -42,6 +43,9 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
   const [filtroNatureza, setFiltroNatureza] = useState('')
   const [filtroValorMin, setFiltroValorMin] = useState('')
   const [filtroValorMax, setFiltroValorMax] = useState('')
+  const [modoData, setModoData] = useState<'mes' | 'custom'>('mes')
+  const [dataInicio, setDataInicio] = useState('')
+  const [dataFim, setDataFim] = useState('')
   const [ordenacao, setOrdenacao] = useState<'data_desc' | 'data_asc' | 'valor_desc' | 'valor_asc'>('data_desc')
 
   // Form edição
@@ -184,25 +188,29 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
     let match
     while ((match = regex.exec(texto)) !== null) {
       const bloco = match[1]
-      const get = (tag: string) => {
-        const m = bloco.match(new RegExp(`<${tag}>([^<\n\r]+)`))
-        return m ? m[1].trim() : ''
-      }
+      const get = (tag: string) => { const m = bloco.match(new RegExp(`<${tag}>([^<\n\r]+)`)); return m ? m[1].trim() : '' }
       const valor = parseFloat(get('TRNAMT').replace(',', '.'))
       const dtbrute = get('DTPOSTED')
+      const fitid = get('FITID') // ID único da transação no banco
       const ano = dtbrute.slice(0, 4), mes = dtbrute.slice(4, 6), dia = dtbrute.slice(6, 8)
       const data = `${ano}-${mes}-${dia}`
       const memo = get('MEMO') || get('NAME') || 'Lançamento OFX'
       const trntype = get('TRNTYPE').toLowerCase()
       if (!valor || !data) continue
-      transacoes.push({ valor: Math.abs(valor), data, memo, trntype, natureza: valor >= 0 ? 'entrada' : 'saida' })
+      transacoes.push({ valor: Math.abs(valor), data, memo, trntype, fitid, natureza: valor >= 0 ? 'entrada' : 'saida' })
     }
-
     if (transacoes.length === 0) { alert('Nenhuma transação encontrada no arquivo OFX.'); return }
 
-    const cofre = cofres[0] // usa o primeiro cofre por padrão
-    let importados = 0
+    // Verificar duplicatas: mesma data + valor + descrição similar
+    const chavesDuplicata = new Set(
+      lancamentos.map(l => `${l.data_lancamento}_${l.valor}_${l.descricao.slice(0, 15).toLowerCase()}`)
+    )
+
+    const cofre = cofres[0]
+    let importados = 0; let duplicatas = 0
     for (const t of transacoes) {
+      const chave = `${t.data}_${t.valor}_${t.memo.slice(0, 15).toLowerCase()}`
+      if (chavesDuplicata.has(chave)) { duplicatas++; continue }
       try {
         const tipo: TipoMovimento = t.trntype === 'credit' ? 'receita' : t.trntype === 'debit' ? 'debito' : 'pix'
         const { lancamento } = await api.criarLancamento({
@@ -212,9 +220,11 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
           data_lancamento: t.data, origem_registro: 'ofx',
         })
         setLancamentos(prev => [lancamento, ...prev]); importados++
+        chavesDuplicata.add(chave)
       } catch { }
     }
-    alert(`${importados} de ${transacoes.length} transações importadas do OFX!`); e.target.value = ''
+    const msg = duplicatas > 0 ? `${importados} importadas, ${duplicatas} duplicatas ignoradas.` : `${importados} transações importadas!`
+    alert(msg); e.target.value = ''
   }
 
   const S: React.CSSProperties = { width: '100%', padding: '10px 13px', background: '#111827', border: '1px solid #1a2540', borderRadius: 10, color: '#e8f0ff', fontSize: 13 }
@@ -242,7 +252,8 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
 
       {/* Seletor de mês */}
       <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: modoData === 'custom' ? 12 : 0, flexWrap: 'wrap' }}>
+          <button onClick={() => setModoData(modoData === 'mes' ? 'custom' : 'mes')} style={{ padding: '5px 12px', borderRadius: 20, border: `1px solid ${modoData === 'custom' ? '#9b6dff60' : '#1a2540'}`, background: modoData === 'custom' ? '#9b6dff22' : 'transparent', color: modoData === 'custom' ? '#9b6dff' : '#5a7aa8', fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap' }}>📅 Personalizado</button>
           <span style={{ fontSize: 11, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 1 }}>Período:</span>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flex: 1 }}>
             {MESES.map(m => (
@@ -431,7 +442,8 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
               </div>
               <div>
                 <label style={L}>Categoria</label>
-                <select value={eCatId} onChange={e => setECatId(e.target.value)} style={{ ...S, appearance: 'none' }}>
+                <SugestaoCategoria descricao={eDescricao} categorias={categorias} categoriaSelecionada={eCatId} onSugerir={(id) => setECatId(id)} />
+                <select value={eCatId} onChange={e => setECatId(e.target.value)} style={{ ...S, appearance: 'none', marginTop: 6 }}>
                   <option value="">— sem categoria —</option>
                   {categorias.map(c => <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>)}
                 </select>

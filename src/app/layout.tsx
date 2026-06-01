@@ -59,6 +59,31 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
       </head>
       <body style={{ fontFamily: "'DM Sans', 'Segoe UI', sans-serif" }}>
+        <style>{`
+          #splash {
+            position: fixed; inset: 0; background: #05080f;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 9999; transition: opacity 0.4s ease;
+          }
+          #splash.hide { opacity: 0; pointer-events: none; }
+          @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.7;transform:scale(0.97)} }
+          #splash-logo { animation: pulse 1.5s ease-in-out infinite; }
+        `}</style>
+        <div id="splash">
+          <div id="splash-logo" style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 56, fontWeight: 800, color: '#00d4ff', letterSpacing: -2, fontFamily: 'DM Sans, sans-serif' }}>Finzen</div>
+            <div style={{ fontSize: 13, color: '#5a7aa8', marginTop: 8, letterSpacing: 2, textTransform: 'uppercase' }}>Controle Financeiro</div>
+          </div>
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: `
+          window.addEventListener('load', function() {
+            setTimeout(function() {
+              var s = document.getElementById('splash');
+              if (s) { s.classList.add('hide'); setTimeout(function(){ if(s) s.remove(); }, 400); }
+            }, 800);
+          });
+        `}} />
         {children}
       </body>
     </html>
