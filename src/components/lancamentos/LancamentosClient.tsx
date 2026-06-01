@@ -62,10 +62,20 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
   const [erroEdit, setErroEdit] = useState('')
 
   async function carregarMes(mes: number, ano: number) {
-    setCarregando(true); setFiltroMes(mes); setFiltroAno(ano)
+    setCarregando(true); setFiltroMes(mes); setFiltroAno(ano); setModoData('mes')
     try {
       const { lancamentos: novos } = await api.listarLancamentos({ mes, ano, limit: 500 })
       setLancamentos(novos || [])
+    } catch { } finally { setCarregando(false) }
+  }
+
+  async function carregarPeriodo(inicio: string, fim: string) {
+    if (!inicio || !fim) return
+    setCarregando(true)
+    try {
+      const res = await fetch(`/api/v1/lancamentos?data_inicio=${inicio}&data_fim=${fim}&limit=500`)
+      const data = await res.json()
+      setLancamentos(data.lancamentos || [])
     } catch { } finally { setCarregando(false) }
   }
 
@@ -255,6 +265,14 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
       <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: modoData === 'custom' ? 12 : 0, flexWrap: 'wrap' }}>
           <button onClick={() => setModoData(modoData === 'mes' ? 'custom' : 'mes')} style={{ padding: '5px 12px', borderRadius: 20, border: `1px solid ${modoData === 'custom' ? '#9b6dff60' : '#1a2540'}`, background: modoData === 'custom' ? '#9b6dff22' : 'transparent', color: modoData === 'custom' ? '#9b6dff' : '#5a7aa8', fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap' }}>📅 Personalizado</button>
+          {modoData === 'custom' && (
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flex: 1, flexWrap: 'wrap' }}>
+              <input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} style={{ padding: '5px 10px', borderRadius: 10, border: '1px solid #1a2540', background: '#111827', color: '#e8f0ff', fontSize: 12 }} />
+              <span style={{ color: '#5a7aa8', fontSize: 12 }}>até</span>
+              <input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} style={{ padding: '5px 10px', borderRadius: 10, border: '1px solid #1a2540', background: '#111827', color: '#e8f0ff', fontSize: 12 }} />
+              <button onClick={() => carregarPeriodo(dataInicio, dataFim)} disabled={!dataInicio || !dataFim} style={{ padding: '5px 14px', borderRadius: 20, border: 'none', background: dataInicio && dataFim ? '#9b6dff' : '#1a2540', color: dataInicio && dataFim ? '#fff' : '#5a7aa8', fontSize: 12, cursor: dataInicio && dataFim ? 'pointer' : 'not-allowed' }}>Buscar</button>
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto', flex: 1, paddingBottom: 2, scrollbarWidth: 'none' }}>
             {anos.map(a => (
               <button key={a} onClick={() => carregarMes(filtroMes, a)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, flexShrink: 0, background: filtroAno === a ? '#9b6dff22' : 'transparent', border: `1px solid ${filtroAno === a ? '#9b6dff60' : '#1a2540'}`, color: filtroAno === a ? '#9b6dff' : '#5a7aa8' }}>

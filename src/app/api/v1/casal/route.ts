@@ -36,6 +36,7 @@ export async function GET() {
     vinculo: { ...vinculo, parceiro_id: parceiroId },
     cofres_parceiro: cofresRes.data || [],
     lancamentos_parceiro: lancRes.data || [],
+    historico_parceiro: historicoMeses,
     pendentes: [],
   })
 }

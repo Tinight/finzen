@@ -22,6 +22,7 @@ export default function AssistenteIA({ cofres, categorias, onClose, onSalvo }: P
   const [lancamentoPendente, setLancamentoPendente] = useState<EstadoLancamento | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   const [isParcelamento, setIsParcelamento] = useState(false)
+  const [isRecorrencia, setIsRecorrencia] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const [chatMsgs, setChatMsgs] = useState<Mensagem[]>([{ de: 'ia', texto: 'Olá! Sou seu consultor financeiro. Pergunte qualquer coisa sobre suas finanças!\n\nEx: "Quanto gastei esse mês?", "Qual meu maior gasto?", "Estou no azul?"' }])
@@ -57,7 +58,9 @@ export default function AssistenteIA({ cofres, categorias, onClose, onSalvo }: P
       if (data.status === 'completo' && data.lancamento) {
         setLancamentoPendente(data.lancamento); setOpcoes([]); setConfirmando(true); setIsParcelamento(false)
       } else if (data.status === 'parcelamento' && data.lancamento) {
-        setLancamentoPendente(data.lancamento); setOpcoes([]); setConfirmando(true); setIsParcelamento(true)
+        setLancamentoPendente(data.lancamento); setOpcoes([]); setConfirmando(true); setIsParcelamento(true); setIsRecorrencia(false)
+      } else if (data.status === 'recorrencia' && data.lancamento) {
+        setLancamentoPendente(data.lancamento); setOpcoes([]); setConfirmando(true); setIsParcelamento(false); setIsRecorrencia(true)
       } else if (data.status === 'aguardando_categoria') {
         // IA quer que o usuário escolha a categoria
         if (data.lancamento) setLancamentoPendente(prev => ({ ...(prev || {}), ...data.lancamento }))
@@ -88,7 +91,22 @@ export default function AssistenteIA({ cofres, categorias, onClose, onSalvo }: P
     if (!lancamentoPendente) return
     setLoading(true); setConfirmando(false)
     try {
-      if (isParcelamento && lancamentoPendente.num_parcelas && lancamentoPendente.num_parcelas > 1) {
+      if (isRecorrencia && lancamentoPendente) {
+        // Criar recorrência
+        const { recorrencia } = await api.criarRecorrencia({
+          descricao: lancamentoPendente.descricao,
+          valor: lancamentoPendente.valor,
+          tipo_movimento: lancamentoPendente.tipo_movimento,
+          natureza: lancamentoPendente.natureza,
+          cofre_origem_id: lancamentoPendente.cofre_origem_id || null,
+          cofre_destino_id: lancamentoPendente.cofre_destino_id || null,
+          categoria_id: lancamentoPendente.categoria_id || null,
+          dia_vencimento: (lancamentoPendente as any).dia_vencimento || 1,
+        })
+        addMsg({ de: 'ia', texto: `🔁 Recorrência criada! "${lancamentoPendente.descricao}" de ${formatMoeda(lancamentoPendente.valor || 0)} todo dia ${(lancamentoPendente as any).dia_vencimento || 1}. Quer registrar outro?` })
+        setLancamentoPendente(null); setIsRecorrencia(false)
+        onSalvo(recorrencia)
+      } else if (isParcelamento && lancamentoPendente.num_parcelas && lancamentoPendente.num_parcelas > 1) {
         // Criar parcelamento em vez de lançamento simples
         const { parcelamento } = await api.criarParcelamento({
           descricao: lancamentoPendente.descricao,
@@ -113,7 +131,7 @@ export default function AssistenteIA({ cofres, categorias, onClose, onSalvo }: P
           origem_registro: 'ia',
         })
         addMsg({ de: 'ia', texto: `✅ ${formatMoeda(lancamentoPendente.valor || 0)} registrado! Quer registrar outro?` })
-        setLancamentoPendente(null); setIsParcelamento(false)
+        setLancamentoPendente(null); setIsParcelamento(false); setIsRecorrencia(false)
         onSalvo(lancamento)
       }
     } catch (err: any) {
@@ -165,8 +183,8 @@ export default function AssistenteIA({ cofres, categorias, onClose, onSalvo }: P
 
     return (
       <div style={{ marginLeft: 36, background: '#111827', border: `1px solid ${isParcelamento ? '#9b6dff40' : '#00d4ff30'}`, borderRadius: 14, padding: '14px 16px' }}>
-        <div style={{ fontSize: 11, color: isParcelamento ? '#9b6dff' : '#5a7aa8', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: 600 }}>
-          {isParcelamento ? '📋 Confirmar Parcelamento' : 'Confirmar Lançamento'}
+        <div style={{ fontSize: 11, color: isParcelamento ? '#9b6dff' : isRecorrencia ? '#00d4ff' : '#5a7aa8', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: 600 }}>
+          {isParcelamento ? '📋 Confirmar Parcelamento' : isRecorrencia ? '🔁 Confirmar Recorrência' : 'Confirmar Lançamento'}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
           {rows.map((r, i) => (
@@ -177,8 +195,8 @@ export default function AssistenteIA({ cofres, categorias, onClose, onSalvo }: P
           ))}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={confirmarLancamento} style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', background: isParcelamento ? '#9b6dff' : '#00e5a0', color: isParcelamento ? '#fff' : '#05080f', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-            ✓ {isParcelamento ? 'Criar Parcelamento' : 'Confirmar'}
+          <button onClick={confirmarLancamento} style={{ flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', background: isParcelamento ? '#9b6dff' : isRecorrencia ? '#00d4ff' : '#00e5a0', color: isParcelamento || isRecorrencia ? '#fff' : '#05080f', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+            ✓ {isParcelamento ? 'Criar Parcelamento' : isRecorrencia ? 'Criar Recorrência' : 'Confirmar'}
           </button>
           <button onClick={() => { setLancamentoPendente(null); setConfirmando(false); setIsParcelamento(false); addMsg({ de: 'ia', texto: 'Ok, cancelei! Me diga o que deseja registrar.' }) }} style={{ flex: 1, padding: '10px 0', borderRadius: 10, background: '#1a2540', border: '1px solid #223058', color: '#8ba4c8', fontSize: 13, cursor: 'pointer' }}>
             ✕ Cancelar
