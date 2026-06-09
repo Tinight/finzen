@@ -1,4 +1,5 @@
 'use client'
+import CurrencyInput from '@/components/ui/CurrencyInput'
 import { useState } from 'react'
 import type { Recorrencia, Cofre, Categoria, TipoMovimento, NaturezaLancamento } from '@/types'
 import { formatMoeda, LABELS_TIPO, CORES_TIPO } from '@/lib/utils'
@@ -93,8 +94,8 @@ export default function RecorrenciasClient({ recorrenciasIniciais, cofres, categ
   }
 
   return (
-    <div style={{ padding: 32, maxWidth: 1200 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28 }}>
+    <div style={{ padding: 'clamp(16px, 3vw, 32px)', maxWidth: 1200 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Automações</div>
           <div style={{ fontSize: 28, fontWeight: 800 }}>Recorrências</div>
@@ -106,7 +107,7 @@ export default function RecorrenciasClient({ recorrenciasIniciais, cofres, categ
       </div>
 
       {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }} className='grid-3col'>
         {[
           { label: 'Saídas fixas/mês', valor: formatMoeda(totalMensal), cor: '#ff4060' },
           { label: 'Entradas fixas/mês', valor: formatMoeda(totalReceitas), cor: '#00e5a0' },
@@ -174,7 +175,7 @@ export default function RecorrenciasClient({ recorrenciasIniciais, cofres, categ
             <form onSubmit={criar} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div><label style={L}>Descrição</label><input value={descricao} onChange={e => setDescricao(e.target.value)} required placeholder="Ex: Netflix, Aluguel, Salário..." style={S} /></div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div><label style={L}>Valor (R$)</label><input value={valor} onChange={e => setValor(e.target.value)} type="number" step="0.01" required style={S} /></div>
+                <div><label style={L}>Valor (R$)</label><CurrencyInput value={valor} onChange={(v) => setValor(v)} style={S} /></div>
                 <div><label style={L}>Dia do mês</label><input value={diaVenc} onChange={e => setDiaVenc(e.target.value)} type="number" min="1" max="31" required style={S} /></div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

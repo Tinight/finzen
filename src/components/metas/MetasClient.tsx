@@ -1,4 +1,5 @@
 'use client'
+import CurrencyInput from '@/components/ui/CurrencyInput'
 import React, { useState, useMemo } from 'react'
 import type { Meta, Categoria, TipoMeta, PeriodoMeta } from '@/types'
 import { formatMoeda } from '@/lib/utils'
@@ -114,7 +115,7 @@ export default function MetasClient({ metasIniciais, lancamentosMes, categorias 
   })
 
   return (
-    <div style={{ padding: 32, maxWidth: 900 }}>
+    <div style={{ padding: 'clamp(16px, 3vw, 32px)', maxWidth: 900 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
         <div>
           <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Metas</div>
@@ -201,7 +202,7 @@ export default function MetasClient({ metasIniciais, lancamentosMes, categorias 
                 </div>
               </div>
               <div><label style={L}>Descrição</label><input value={descricao} onChange={e => setDescricao(e.target.value)} required placeholder="Ex: Limite de alimentação" style={S} /></div>
-              <div><label style={L}>Valor da Meta</label><input value={valorMeta} onChange={e => setValorMeta(e.target.value)} type="number" step="0.01" required placeholder="0,00" style={S} /></div>
+              <div><label style={L}>Valor da Meta</label><CurrencyInput value={valorMeta} onChange={(v) => setValorMeta(v)} placeholder="0,00" style={S} /></div>
               <div>
                 <label style={L}>Período</label>
                 <select value={periodo} onChange={e => setPeriodo(e.target.value as PeriodoMeta)} style={{ ...S, appearance: 'none' }}>

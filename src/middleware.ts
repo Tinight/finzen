@@ -6,10 +6,11 @@ type CookieToSet = { name: string; value: string; options?: CookieOptions }
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
   const isCallbackPage = path.startsWith('/auth/callback')
+  const isResetPage = path.startsWith('/auth/reset')
   const isApiRoute = path.startsWith('/api')
 
-  // Retorna diretamente para rotas de API ou o callback do OAuth para evitar interferência nos cookies e no PKCE
-  if (isApiRoute || isCallbackPage) {
+  // Retorna diretamente para rotas de API, callback ou reset de senha do OAuth para evitar interferência nos cookies e no PKCE
+  if (isApiRoute || isCallbackPage || isResetPage) {
     return NextResponse.next()
   }
 
@@ -42,7 +43,7 @@ export async function middleware(request: NextRequest) {
     url.pathname = '/auth/login'
     return NextResponse.redirect(url)
   }
-  if (user && isAuthPage) {
+  if (user && path === '/auth/login') {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)

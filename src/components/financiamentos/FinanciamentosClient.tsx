@@ -1,4 +1,5 @@
 'use client'
+import CurrencyInput from '@/components/ui/CurrencyInput'
 import { useState } from 'react'
 import type { Cofre } from '@/types'
 import { formatMoeda } from '@/lib/utils'
@@ -67,8 +68,8 @@ export default function FinanciamentosClient({ financiamentosIniciais, cofres }:
   const totalParcelas = fins.reduce((a, f) => a + f.valor_parcela, 0)
 
   return (
-    <div style={{ padding: 32, maxWidth: 1200 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28 }}>
+    <div style={{ padding: 'clamp(16px, 3vw, 32px)', maxWidth: 1200 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Dívidas</div>
           <div style={{ fontSize: 28, fontWeight: 800 }}>Financiamentos</div>
@@ -76,7 +77,7 @@ export default function FinanciamentosClient({ financiamentosIniciais, cofres }:
         <button onClick={() => setShowForm(true)} style={{ padding: '10px 20px', borderRadius: 12, border: 'none', background: '#00d4ff', color: '#05080f', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>+ Novo financiamento</button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }} className='grid-3col'>
         {[
           { label: 'Total financiado', valor: formatMoeda(fins.reduce((a, f) => a + f.valor_total, 0)), cor: '#5a7aa8' },
           { label: 'Saldo devedor total', valor: formatMoeda(totalDevendo), cor: '#ff4060' },
@@ -164,8 +165,8 @@ export default function FinanciamentosClient({ financiamentosIniciais, cofres }:
             <form onSubmit={criar} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
               <div><label style={L}>Descrição</label><input value={descricao} onChange={e => setDescricao(e.target.value)} required placeholder="Ex: Financiamento do carro" style={S} /></div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div><label style={L}>Valor total (R$)</label><input value={valorTotal} onChange={e => setValorTotal(e.target.value)} type="number" step="0.01" required style={S} /></div>
-                <div><label style={L}>Valor da parcela (R$)</label><input value={valorParcela} onChange={e => setValorParcela(e.target.value)} type="number" step="0.01" required style={S} /></div>
+                <div><label style={L}>Valor total (R$)</label><CurrencyInput value={valorTotal} onChange={(v) => setValorTotal(v)} style={S} /></div>
+                <div><label style={L}>Valor da parcela (R$)</label><CurrencyInput value={valorParcela} onChange={(v) => setValorParcela(v)} style={S} /></div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
                 <div><label style={L}>Nº parcelas</label><input value={numParcelas} onChange={e => setNumParcelas(e.target.value)} type="number" required style={S} /></div>

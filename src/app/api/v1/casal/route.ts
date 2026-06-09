@@ -27,15 +27,37 @@ export async function GET() {
   const hoje = new Date()
   const inicioMes = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-01`
 
-  const [cofresRes, lancRes] = await Promise.all([
+  const inicioHist = new Date(hoje.getFullYear(), hoje.getMonth() - 5, 1).toISOString().split('T')[0]
+
+  const [cofresRes, lancRes, lancHistRes] = await Promise.all([
     supabase.from('cofres').select('id,nome,tipo,saldo_atual,cor,icone').eq('user_id', parceiroId).eq('ativo', true),
     supabase.from('lancamentos').select('valor,natureza,categoria_id,categoria:categorias(nome,icone)').eq('user_id', parceiroId).gte('data_lancamento', inicioMes),
+    supabase.from('lancamentos').select('valor,natureza,data_lancamento').eq('user_id', parceiroId).gte('data_lancamento', inicioHist),
   ])
+
+  // Calcular histórico mensal real do parceiro
+  const patrimonioAtual = (cofresRes.data || []).reduce((a: number, c: any) => a + c.saldo_atual, 0)
+  const lancHist = lancHistRes.data || []
+  const porMes: Record<string, number> = {}
+  for (const l of lancHist) {
+    const [a, m] = l.data_lancamento.split('-')
+    const key = `${a}-${m}`
+    porMes[key] = (porMes[key] || 0) + (l.natureza === 'entrada' ? l.valor : l.natureza === 'saida' ? -l.valor : 0)
+  }
+  const mesesNomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
+  let patrimonioAcum = patrimonioAtual
+  const historicoMeses = Object.keys(porMes).sort().reverse().slice(0, 6).reverse().map(key => {
+    const [a, m] = key.split('-')
+    const label = `${mesesNomes[parseInt(m) - 1]}/${a.slice(2)}`
+    patrimonioAcum -= porMes[key]
+    return { label, patrimonio: Math.round(patrimonioAcum + porMes[key]) }
+  })
 
   return NextResponse.json({
     vinculo: { ...vinculo, parceiro_id: parceiroId },
     cofres_parceiro: cofresRes.data || [],
     lancamentos_parceiro: lancRes.data || [],
+    historico_parceiro: historicoMeses,
     pendentes: [],
   })
 }

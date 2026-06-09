@@ -4,6 +4,8 @@ import type { Cofre, Lancamento, Categoria } from '@/types'
 import { formatMoeda, formatMoedaCurto, formatDataCurta, CORES_TIPO, LABELS_TIPO, nomeMes } from '@/lib/utils'
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import AssistenteIA from '@/components/ia/AssistenteIA'
+import { useConfig } from '@/lib/useConfig'
+import Onboarding from '@/components/onboarding/Onboarding'
 import { api } from '@/lib/api'
 
 interface LancamentoSimples {
@@ -26,7 +28,21 @@ export default function DashboardClient({ cofresIniciais, lancamentosMes, lancam
   const [cofres, setCofres] = useState(cofresIniciais)
   const [recentes, setRecentes] = useState(lancamentosRecentes)
   const [mesList, setMesList] = useState(lancamentosMes)
+  const config = useConfig()
   const [showIA, setShowIA] = useState(false)
+  const [showOnboarding, setShowOnboarding] = useState(false)
+
+  // Verificar se é primeiro acesso
+  React.useEffect(() => {
+    fetch('/api/v1/onboarding').then(r => r.json()).then(d => {
+      if (!d.concluido) setShowOnboarding(true)
+    }).catch(() => {})
+  }, [])
+
+  async function concluirOnboarding() {
+    await fetch('/api/v1/onboarding', { method: 'POST' })
+    setShowOnboarding(false)
+  }
   const [cofreDetalhes, setCofreDetalhes] = useState<Cofre | null>(null)
   const [lancsCofre, setLancsCofre] = useState<Lancamento[]>([])
   const [loadingCofre, setLoadingCofre] = useState(false)
@@ -119,7 +135,7 @@ export default function DashboardClient({ cofresIniciais, lancamentosMes, lancam
         ].map((k, i) => (
           <div key={i} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 14, padding: '18px 18px' }}>
             <div style={{ fontSize: 10, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>{k.label}</div>
-            <div style={{ fontSize: 22, fontWeight: 800, color: k.cor, marginBottom: 4 }}>{k.valor}</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: k.cor, marginBottom: 4 }}>{config.mostrar_saldos ? k.valor : '••••'}</div>
             <div style={{ fontSize: 11, color: '#5a7aa8', display: 'flex', alignItems: 'center' }}>
               {k.sub}{k.variacao !== null && k.variacao !== undefined ? variacaoLabel(k.variacao) : null}
             </div>
@@ -313,6 +329,7 @@ export default function DashboardClient({ cofresIniciais, lancamentosMes, lancam
       )}
 
       {showIA && <AssistenteIA cofres={cofres} categorias={categorias} onClose={() => setShowIA(false)} onSalvo={handleSalvo} />}
+      {showOnboarding && <Onboarding onConcluir={concluirOnboarding} />}
 
       {/* Modal cofre */}
       {cofreDetalhes && (
