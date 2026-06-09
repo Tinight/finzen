@@ -48,8 +48,8 @@ export async function POST(request: NextRequest) {
   const { email_parceiro } = await request.json()
   if (!email_parceiro) return NextResponse.json({ erro: 'email obrigatório' }, { status: 400 })
 
-  // Busca o parceiro pelo email
-  const { data: parceiro } = await supabase.from('users').select('id,nome,email').eq('email', email_parceiro).single()
+  // Busca o parceiro pelo email (ignora maiúsculas, minúsculas e espaços)
+  const { data: parceiro } = await supabase.from('users').select('id,nome,email').ilike('email', email_parceiro.trim()).single()
   if (!parceiro) return NextResponse.json({ erro: 'Usuário não encontrado com esse email' }, { status: 404 })
   if (parceiro.id === user.id) return NextResponse.json({ erro: 'Você não pode se vincular a si mesmo' }, { status: 400 })
 

@@ -4,6 +4,15 @@ import { NextResponse, type NextRequest } from 'next/server'
 type CookieToSet = { name: string; value: string; options?: CookieOptions }
 
 export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname
+  const isCallbackPage = path.startsWith('/auth/callback')
+  const isApiRoute = path.startsWith('/api')
+
+  // Retorna diretamente para rotas de API ou o callback do OAuth para evitar interferência nos cookies e no PKCE
+  if (isApiRoute || isCallbackPage) {
+    return NextResponse.next()
+  }
+
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -26,11 +35,8 @@ export async function middleware(request: NextRequest) {
   )
 
   const { data: { user } } = await supabase.auth.getUser()
-  const path = request.nextUrl.pathname
   const isAuthPage = path.startsWith('/auth')
-  const isApiRoute = path.startsWith('/api')
 
-  if (isApiRoute) return response
   if (!user && !isAuthPage) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
