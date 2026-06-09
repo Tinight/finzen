@@ -121,7 +121,24 @@ export default function ModoCasal() {
           </button>
         </form>
       )}
-      {erro && <div style={{ background: '#ff406020', border: '1px solid #ff406040', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#ff6080', marginBottom: 14 }}>{erro}</div>}
+      {erro && (
+        <div style={{ 
+          background: 'rgba(255, 64, 96, 0.12)', 
+          backdropFilter: 'blur(8px)',
+          border: '1px solid rgba(255, 64, 96, 0.25)', 
+          borderRadius: 12, 
+          padding: '12px 16px', 
+          fontSize: 13, 
+          color: '#ff6080', 
+          marginBottom: 16,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10
+        }}>
+          <span style={{ fontSize: 16 }}>⚠️</span>
+          <span>{erro}</span>
+        </div>
+      )}
 
       {!temVinculo ? (
         <div style={{ textAlign: 'center', padding: '24px 0', color: '#5a7aa8', fontSize: 13 }}>
