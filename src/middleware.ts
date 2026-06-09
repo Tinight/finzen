@@ -32,6 +32,12 @@ export async function middleware(request: NextRequest) {
           )
         },
       },
+      cookieOptions: {
+        name: 'sb-finzen-auth-token',
+        path: '/',
+        sameSite: 'lax',
+        secure: true,
+      },
     }
   )
 
