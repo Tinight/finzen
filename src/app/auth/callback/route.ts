@@ -4,17 +4,33 @@ import { createClient } from '@/lib/supabase/server'
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
+  const error = searchParams.get('error')
   const next = searchParams.get('next') ?? '/dashboard'
 
+  // Se o Google retornou erro direto
+  if (error) {
+    console.error('OAuth error from Google:', error, searchParams.get('error_description'))
+    return NextResponse.redirect(`${origin}/auth/login?erro=oauth&detalhe=${error}`)
+  }
+
   if (code) {
-    const supabase = await createClient()
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (!error) {
-      // Redireciona o usuário para o dashboard após login bem-sucedido
-      return NextResponse.redirect(`${origin}${next}`)
+    try {
+      const supabase = await createClient()
+      const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
+      
+      if (exchangeError) {
+        console.error('Exchange error:', exchangeError.message)
+        return NextResponse.redirect(`${origin}/auth/login?erro=oauth`)
+      }
+      
+      if (data.session) {
+        return NextResponse.redirect(`${origin}${next}`)
+      }
+    } catch (err) {
+      console.error('Callback exception:', err)
     }
   }
 
-  // Em caso de erro, redireciona de volta ao login com um parâmetro de erro
-  return NextResponse.redirect(`${origin}/auth/login?error=oauth_error`)
+  // Em caso de erro generico, redireciona de volta ao login
+  return NextResponse.redirect(`${origin}/auth/login?erro=oauth`)
 }

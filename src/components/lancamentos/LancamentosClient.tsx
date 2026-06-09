@@ -1,5 +1,7 @@
 'use client'
+import CurrencyInput from '@/components/ui/CurrencyInput'
 import React, { useState, useMemo } from 'react'
+import SugestaoCategoria from './SugestaoCategoria'
 import type { Lancamento, Cofre, Categoria, TipoMovimento, NaturezaLancamento } from '@/types'
 import { formatMoeda, formatDataCurta, CORES_TIPO, LABELS_TIPO, nomeMes } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -42,6 +44,9 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
   const [filtroNatureza, setFiltroNatureza] = useState('')
   const [filtroValorMin, setFiltroValorMin] = useState('')
   const [filtroValorMax, setFiltroValorMax] = useState('')
+  const [modoData, setModoData] = useState<'mes' | 'custom'>('mes')
+  const [dataInicio, setDataInicio] = useState('')
+  const [dataFim, setDataFim] = useState('')
   const [ordenacao, setOrdenacao] = useState<'data_desc' | 'data_asc' | 'valor_desc' | 'valor_asc'>('data_desc')
 
   // Form edição
@@ -57,10 +62,20 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
   const [erroEdit, setErroEdit] = useState('')
 
   async function carregarMes(mes: number, ano: number) {
-    setCarregando(true); setFiltroMes(mes); setFiltroAno(ano)
+    setCarregando(true); setFiltroMes(mes); setFiltroAno(ano); setModoData('mes')
     try {
       const { lancamentos: novos } = await api.listarLancamentos({ mes, ano, limit: 500 })
       setLancamentos(novos || [])
+    } catch { } finally { setCarregando(false) }
+  }
+
+  async function carregarPeriodo(inicio: string, fim: string) {
+    if (!inicio || !fim) return
+    setCarregando(true)
+    try {
+      const res = await fetch(`/api/v1/lancamentos?data_inicio=${inicio}&data_fim=${fim}&limit=500`)
+      const data = await res.json()
+      setLancamentos(data.lancamentos || [])
     } catch { } finally { setCarregando(false) }
   }
 
@@ -184,25 +199,29 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
     let match
     while ((match = regex.exec(texto)) !== null) {
       const bloco = match[1]
-      const get = (tag: string) => {
-        const m = bloco.match(new RegExp(`<${tag}>([^<\n\r]+)`))
-        return m ? m[1].trim() : ''
-      }
+      const get = (tag: string) => { const m = bloco.match(new RegExp(`<${tag}>([^<\n\r]+)`)); return m ? m[1].trim() : '' }
       const valor = parseFloat(get('TRNAMT').replace(',', '.'))
       const dtbrute = get('DTPOSTED')
+      const fitid = get('FITID') // ID único da transação no banco
       const ano = dtbrute.slice(0, 4), mes = dtbrute.slice(4, 6), dia = dtbrute.slice(6, 8)
       const data = `${ano}-${mes}-${dia}`
       const memo = get('MEMO') || get('NAME') || 'Lançamento OFX'
       const trntype = get('TRNTYPE').toLowerCase()
       if (!valor || !data) continue
-      transacoes.push({ valor: Math.abs(valor), data, memo, trntype, natureza: valor >= 0 ? 'entrada' : 'saida' })
+      transacoes.push({ valor: Math.abs(valor), data, memo, trntype, fitid, natureza: valor >= 0 ? 'entrada' : 'saida' })
     }
-
     if (transacoes.length === 0) { alert('Nenhuma transação encontrada no arquivo OFX.'); return }
 
-    const cofre = cofres[0] // usa o primeiro cofre por padrão
-    let importados = 0
+    // Verificar duplicatas: mesma data + valor + descrição similar
+    const chavesDuplicata = new Set(
+      lancamentos.map(l => `${l.data_lancamento}_${l.valor}_${l.descricao.slice(0, 15).toLowerCase()}`)
+    )
+
+    const cofre = cofres[0]
+    let importados = 0; let duplicatas = 0
     for (const t of transacoes) {
+      const chave = `${t.data}_${t.valor}_${t.memo.slice(0, 15).toLowerCase()}`
+      if (chavesDuplicata.has(chave)) { duplicatas++; continue }
       try {
         const tipo: TipoMovimento = t.trntype === 'credit' ? 'receita' : t.trntype === 'debit' ? 'debito' : 'pix'
         const { lancamento } = await api.criarLancamento({
@@ -212,9 +231,11 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
           data_lancamento: t.data, origem_registro: 'ofx',
         })
         setLancamentos(prev => [lancamento, ...prev]); importados++
+        chavesDuplicata.add(chave)
       } catch { }
     }
-    alert(`${importados} de ${transacoes.length} transações importadas do OFX!`); e.target.value = ''
+    const msg = duplicatas > 0 ? `${importados} importadas, ${duplicatas} duplicatas ignoradas.` : `${importados} transações importadas!`
+    alert(msg); e.target.value = ''
   }
 
   const S: React.CSSProperties = { width: '100%', padding: '10px 13px', background: '#111827', border: '1px solid #1a2540', borderRadius: 10, color: '#e8f0ff', fontSize: 13 }
@@ -222,7 +243,7 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
   const anos = [hoje.getFullYear() - 1, hoje.getFullYear(), hoje.getFullYear() + 1]
 
   return (
-    <div style={{ padding: 32, maxWidth: 1200 }}>
+    <div style={{ padding: 'clamp(16px, 3vw, 32px)', maxWidth: 1200 }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
         <div>
@@ -242,19 +263,26 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
 
       {/* Seletor de mês */}
       <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 14, padding: '14px 18px', marginBottom: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 11, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 1 }}>Período:</span>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flex: 1 }}>
-            {MESES.map(m => (
-              <button key={m.num} onClick={() => carregarMes(m.num, filtroAno)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, background: filtroMes === m.num ? '#00d4ff22' : 'transparent', border: `1px solid ${filtroMes === m.num ? '#00d4ff60' : '#1a2540'}`, color: filtroMes === m.num ? '#00d4ff' : '#5a7aa8' }}>
-                {m.label.slice(0, 3)}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: modoData === 'custom' ? 12 : 0, flexWrap: 'wrap' }}>
+          <button onClick={() => setModoData(modoData === 'mes' ? 'custom' : 'mes')} style={{ padding: '5px 12px', borderRadius: 20, border: `1px solid ${modoData === 'custom' ? '#9b6dff60' : '#1a2540'}`, background: modoData === 'custom' ? '#9b6dff22' : 'transparent', color: modoData === 'custom' ? '#9b6dff' : '#5a7aa8', fontSize: 11, cursor: 'pointer', whiteSpace: 'nowrap' }}>📅 Personalizado</button>
+          {modoData === 'custom' && (
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flex: 1, flexWrap: 'wrap' }}>
+              <input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)} style={{ padding: '5px 10px', borderRadius: 10, border: '1px solid #1a2540', background: '#111827', color: '#e8f0ff', fontSize: 12 }} />
+              <span style={{ color: '#5a7aa8', fontSize: 12 }}>até</span>
+              <input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} style={{ padding: '5px 10px', borderRadius: 10, border: '1px solid #1a2540', background: '#111827', color: '#e8f0ff', fontSize: 12 }} />
+              <button onClick={() => carregarPeriodo(dataInicio, dataFim)} disabled={!dataInicio || !dataFim} style={{ padding: '5px 14px', borderRadius: 20, border: 'none', background: dataInicio && dataFim ? '#9b6dff' : '#1a2540', color: dataInicio && dataFim ? '#fff' : '#5a7aa8', fontSize: 12, cursor: dataInicio && dataFim ? 'pointer' : 'not-allowed' }}>Buscar</button>
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', flex: 1, paddingBottom: 2, scrollbarWidth: 'none' }}>
+            {anos.map(a => (
+              <button key={a} onClick={() => carregarMes(filtroMes, a)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, flexShrink: 0, background: filtroAno === a ? '#9b6dff22' : 'transparent', border: `1px solid ${filtroAno === a ? '#9b6dff60' : '#1a2540'}`, color: filtroAno === a ? '#9b6dff' : '#5a7aa8' }}>
+                {a}
               </button>
             ))}
-          </div>
-          <div style={{ display: 'flex', gap: 6 }}>
-            {anos.map(a => (
-              <button key={a} onClick={() => carregarMes(filtroMes, a)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, background: filtroAno === a ? '#9b6dff22' : 'transparent', border: `1px solid ${filtroAno === a ? '#9b6dff60' : '#1a2540'}`, color: filtroAno === a ? '#9b6dff' : '#5a7aa8' }}>
-                {a}
+            <div style={{ width: 1, background: '#1a2540', flexShrink: 0, margin: '0 4px' }} />
+            {MESES.map(m => (
+              <button key={m.num} onClick={() => carregarMes(m.num, filtroAno)} style={{ padding: '5px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 12, flexShrink: 0, background: filtroMes === m.num ? '#00d4ff22' : 'transparent', border: `1px solid ${filtroMes === m.num ? '#00d4ff60' : '#1a2540'}`, color: filtroMes === m.num ? '#00d4ff' : '#5a7aa8' }}>
+                {m.label.slice(0, 3)}
               </button>
             ))}
           </div>
@@ -327,9 +355,9 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
       </div>
 
       {/* Filtros rápidos por tipo */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'none' }}>
         {TIPOS_FILTRO.map(f => (
-          <button key={f.id} onClick={() => setFiltroTipo(f.id)} style={{ padding: '7px 16px', borderRadius: 20, cursor: 'pointer', background: filtroTipo === f.id ? '#00d4ff22' : '#0d1220', border: `1px solid ${filtroTipo === f.id ? '#00d4ff60' : '#1a2540'}`, color: filtroTipo === f.id ? '#00d4ff' : '#5a7aa8', fontSize: 12 }}>{f.label}</button>
+          <button key={f.id} onClick={() => setFiltroTipo(f.id)} style={{ padding: '7px 16px', borderRadius: 20, cursor: 'pointer', flexShrink: 0, background: filtroTipo === f.id ? '#00d4ff22' : '#0d1220', border: `1px solid ${filtroTipo === f.id ? '#00d4ff60' : '#1a2540'}`, color: filtroTipo === f.id ? '#00d4ff' : '#5a7aa8', fontSize: 12 }}>{f.label}</button>
         ))}
       </div>
 
@@ -350,7 +378,7 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
 
       {/* Tabela */}
       <div style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr 2fr 1fr 1fr 90px', padding: '12px 20px', background: '#111827', borderBottom: '1px solid #1a2540' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr 2fr 1fr 1fr 90px', padding: '12px 20px', background: '#111827', borderBottom: '1px solid #1a2540' }} className='tabela-header-desktop hide-mobile'>
           {['Descrição', 'Tipo', 'Origem / Destino', 'Categoria', 'Valor', ''].map((h, i) => (
             <div key={i} style={{ fontSize: 10, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 1, textAlign: i === 4 ? 'right' : 'left' }}>{h}</div>
           ))}
@@ -396,7 +424,7 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
             <form onSubmit={salvarEdicao} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
               <div><label style={L}>Descrição</label><input value={eDescricao} onChange={e => setEDescricao(e.target.value)} required style={S} /></div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div><label style={L}>Valor</label><input value={eValor} onChange={e => setEValor(e.target.value)} type="number" step="0.01" required style={S} /></div>
+                <div><label style={L}>Valor</label><CurrencyInput value={eValor} onChange={(v) => setEValor(v)} style={S} /></div>
                 <div><label style={L}>Data</label><input value={eData} onChange={e => setEData(e.target.value)} type="date" required style={S} /></div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -431,7 +459,8 @@ export default function LancamentosClient({ lancamentosIniciais, cofres, categor
               </div>
               <div>
                 <label style={L}>Categoria</label>
-                <select value={eCatId} onChange={e => setECatId(e.target.value)} style={{ ...S, appearance: 'none' }}>
+                <SugestaoCategoria descricao={eDescricao} categorias={categorias} categoriaSelecionada={eCatId} onSugerir={(id) => setECatId(id)} />
+                <select value={eCatId} onChange={e => setECatId(e.target.value)} style={{ ...S, appearance: 'none', marginTop: 6 }}>
                   <option value="">— sem categoria —</option>
                   {categorias.map(c => <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>)}
                 </select>

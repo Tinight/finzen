@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from 'react'
 import AnaliseIAModal from './AnaliseIAModal'
 import ExportarPDF from './ExportarPDF'
+import CompartilharExtrato from './CompartilharExtrato'
 import type { Categoria, Cofre } from '@/types'
 import { formatMoeda, formatMoedaCurto, nomeMes, CORES_TIPO, LABELS_TIPO } from '@/lib/utils'
 import {
@@ -114,7 +115,7 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
   )
 
   return (
-    <div style={{ padding: 32, maxWidth: 1200 }}>
+    <div style={{ padding: 'clamp(16px, 3vw, 32px)', maxWidth: 1200 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 28 }}>
         <div>
           <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Relatórios</div>
@@ -123,6 +124,7 @@ export default function RelatoriosClient({ lancamentos: lancamentosIniciais, cof
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           <ExportarPDF lancamentos={lancamentos} cofres={cofresState} mes={new Date().getMonth() + 1} ano={new Date().getFullYear()} />
+          <CompartilharExtrato lancamentos={lancamentos} cofres={cofresState} mes={new Date().getMonth() + 1} ano={new Date().getFullYear()} />
           <button onClick={() => setShowAnalise(true)} style={{ padding: '10px 20px', borderRadius: 12, background: '#9b6dff22', border: '1px solid #9b6dff44', color: '#9b6dff', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
             ✦ Análise IA
           </button>

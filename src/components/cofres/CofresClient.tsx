@@ -1,4 +1,5 @@
 'use client'
+import CurrencyInput from '@/components/ui/CurrencyInput'
 import React, { useState } from 'react'
 import type { Cofre, TipoCofre } from '@/types'
 import { formatMoeda, ICONES_COFRE, LABELS_COFRE, getCartaoDetalhe } from '@/lib/utils'
@@ -28,6 +29,24 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
     { tipo: 'corretora', label: 'Investimentos', cor: '#00e5a0' },
     { tipo: 'dinheiro', label: 'Dinheiro Físico', cor: '#ffd166' },
   ] as const
+
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [dragOver, setDragOver] = useState<string | null>(null)
+
+  function handleDragStart(id: string) { setDragging(id) }
+  function handleDragOver(e: React.DragEvent, id: string) { e.preventDefault(); setDragOver(id) }
+  async function handleDrop(targetId: string) {
+    if (!dragging || dragging === targetId) { setDragging(null); setDragOver(null); return }
+    const dragIdx = cofres.findIndex(c => c.id === dragging)
+    const targetIdx = cofres.findIndex(c => c.id === targetId)
+    const novaLista = [...cofres]
+    const [removed] = novaLista.splice(dragIdx, 1)
+    novaLista.splice(targetIdx, 0, removed)
+    setCofres(novaLista)
+    setDragging(null); setDragOver(null)
+    // Salvar nova ordem
+    await Promise.all(novaLista.map((c, i) => api.editarCofre({ id: c.id, ordem: i + 1 })))
+  }
 
   function abrirNovo() {
     setEditando(null)
@@ -115,7 +134,7 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
       <div style={{ background: 'linear-gradient(135deg, #091428, #0d1f3c)', border: '1px solid #00d4ff22', borderRadius: 18, padding: '24px 28px', marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <div style={{ fontSize: 11, color: '#5a7aa8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Patrimônio Líquido</div>
-          <div style={{ fontSize: 38, fontWeight: 800, color: '#00d4ff', letterSpacing: -1.5 }}>{formatMoeda(patrimonio)}</div>
+          <div style={{ fontSize: 'clamp(20px, 5vw, 38px)', fontWeight: 800, color: '#00d4ff', letterSpacing: -1, wordBreak: 'break-all' }}>{formatMoeda(patrimonio)}</div>
         </div>
         <div style={{ display: 'flex', gap: 32 }}>
           <div><div style={{ fontSize: 11, color: '#5a7aa8', marginBottom: 4 }}>↑ Ativos</div><div style={{ fontSize: 20, fontWeight: 700, color: '#00e5a0' }}>{formatMoeda(totalAtivos)}</div></div>
@@ -129,11 +148,17 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
         return (
           <div key={g.tipo} style={{ marginBottom: 24 }}>
             <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>{g.label}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }} className='grid-cofres-kpis'>
               {lista.map(c => {
                 const det = getCartaoDetalhe(c)
                 return (
-                  <div key={c.id} style={{ background: '#0d1220', border: '1px solid #1a2540', borderRadius: 16, padding: 18, position: 'relative' }}>
+                  <div key={c.id}
+                    draggable
+                    onDragStart={() => handleDragStart(c.id)}
+                    onDragOver={e => handleDragOver(e, c.id)}
+                    onDrop={() => handleDrop(c.id)}
+                    onDragEnd={() => { setDragging(null); setDragOver(null) }}
+                    style={{ background: '#0d1220', border: `1px solid ${dragOver === c.id ? '#00d4ff60' : '#1a2540'}`, borderRadius: 16, padding: 18, position: 'relative', cursor: 'grab', opacity: dragging === c.id ? 0.5 : 1, transition: 'all 0.15s' }}>
                     {/* Ações */}
                     <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 6 }}>
                       <button onClick={() => abrirEditar(c)} style={{ width: 26, height: 26, borderRadius: 7, background: '#1a2540', border: '1px solid #223058', color: '#8ba4c8', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Editar">✏️</button>
@@ -194,11 +219,11 @@ export default function CofresClient({ cofresIniciais }: { cofresIniciais: Cofre
               )}
               <div><label style={L}>Nome</label><input value={nome} onChange={e => setNome(e.target.value)} required placeholder={tipo === 'banco' ? 'Bradesco C/C' : tipo === 'cartao' ? 'Nubank' : tipo === 'corretora' ? 'XP' : 'Carteira'} style={S} /></div>
               {!editando && (
-                <div><label style={L}>Saldo atual</label><input value={saldo} onChange={e => setSaldo(e.target.value)} type="number" step="0.01" placeholder="0,00" style={S} /></div>
+                <div><label style={L}>Saldo atual</label><CurrencyInput value={saldo} onChange={(v) => setSaldo(v)} placeholder="0,00" style={S} /></div>
               )}
               {tipo === 'cartao' && (
                 <>
-                  <div><label style={L}>Limite total</label><input value={limite} onChange={e => setLimite(e.target.value)} type="number" step="0.01" required={!editando} placeholder="5000,00" style={S} /></div>
+                  <div><label style={L}>Limite total</label><CurrencyInput value={limite} onChange={(v) => setLimite(v)} placeholder="5000,00" style={S} /></div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                     <div><label style={L}>Dia vencimento</label><input value={venc} onChange={e => setVenc(e.target.value)} type="number" min="1" max="31" placeholder="5" style={S} /></div>
                     <div><label style={L}>Dia fechamento</label><input value={fecha} onChange={e => setFecha(e.target.value)} type="number" min="1" max="31" placeholder="28" style={S} /></div>

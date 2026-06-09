@@ -56,7 +56,7 @@ export default function PerfilClient({ perfil: perfilInicial, categorias: catsIn
   const catsSistema = categorias.filter(c => !c.user_id)
 
   return (
-    <div style={{ padding: 32, maxWidth: 900 }}>
+    <div style={{ padding: 'clamp(16px, 3vw, 32px)', maxWidth: 900 }}>
       <div style={{ fontSize: 11, color: '#5a7aa8', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>Configurações</div>
       <div style={{ fontSize: 28, fontWeight: 800, marginBottom: 28 }}>Perfil</div>
 
