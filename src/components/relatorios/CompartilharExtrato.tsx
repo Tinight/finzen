@@ -111,7 +111,7 @@ export default function CompartilharExtrato({ lancamentos, cofres, mes, ano }: P
       // Rodapé
       ctx.fillStyle = '#1a2540'; ctx.fillRect(28, 496, 344, 1)
       ctx.fillStyle = '#5a7aa8'; ctx.font = '10px sans-serif'
-      ctx.fillText('Gerado pelo Finzen · finzen-five.vercel.app', 28, 520)
+      ctx.fillText('Gerado pelo Finzen', 28, 520)
       ctx.fillStyle = '#00d4ff'; ctx.font = '10px sans-serif'
       ctx.fillText(new Date().toLocaleDateString('pt-BR'), 372 - ctx.measureText(new Date().toLocaleDateString('pt-BR')).width, 520)
 
