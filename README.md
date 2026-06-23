@@ -17,6 +17,11 @@ O **Finzen** é um app de controle financeiro pessoal completo, construído como
 
 O app é **instalável como PWA** (funciona como app nativo no celular e desktop sem precisar de loja).
 
+> [!TIP]
+> **🚀 Modo Demonstração Inteligente (Portfólio):**
+> O projeto conta com um **Modo Demo autônomo**! Se o app for acessado ou rodado localmente sem as chaves de banco de dados do Supabase configuradas, ele entra automaticamente em modo de simulação no navegador do usuário. Toda a interatividade (adicionar lançamentos, criar cofres, gráficos e chat de IA simulado) funciona persistindo as alterações no `localStorage`. Isso permite que visitantes e recrutadores testem a aplicação por completo instantaneamente!
+
+
 ---
 
 ## ✨ Funcionalidades
@@ -99,19 +104,37 @@ src/
 
 ## 🚀 Como Rodar Localmente
 
+### ⚡ Modo Rápido (Sem Configurar Banco de Dados)
+Se você quer apenas rodar o aplicativo localmente de forma rápida para testar o **Modo Demo**, você não precisa configurar o Supabase. Basta:
+
+1. Clone o repositório:
+   ```bash
+   git clone https://github.com/Tinight/finzen.git
+   cd finzen
+   ```
+2. Instale as dependências:
+   ```bash
+   npm install
+   ```
+3. Inicie em desenvolvimento:
+   ```bash
+   npm run dev
+   ```
+4. Abra [http://localhost:3000](http://localhost:3000) e aproveite!
+
+---
+
+### 🛠️ Modo Completo (Com Supabase e Integrações)
+
 ### Pré-requisitos
 - Node.js 18+
 - Conta no [Supabase](https://supabase.com) (gratuito)
 - Chave da API do [Google AI Studio](https://aistudio.google.com) (gratuito)
 
-### 1. Clone o repositório
+### 1. Clone e Instale
 ```bash
 git clone https://github.com/Tinight/finzen.git
 cd finzen
-```
-
-### 2. Instale as dependências
-```bash
 npm install
 ```
 
