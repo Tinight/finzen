@@ -1,9 +1,20 @@
 import { createClient } from '@/lib/supabase/server'
 import LancamentosClient from '@/components/lancamentos/LancamentosClient'
+import { IS_DEMO, MOCK_LANCAMENTOS, MOCK_COFRES, MOCK_CATEGORIAS } from '@/lib/mock-data'
 
 export const revalidate = 0
 
 export default async function LancamentosPage() {
+  if (IS_DEMO) {
+    return (
+      <LancamentosClient
+        lancamentosIniciais={MOCK_LANCAMENTOS}
+        cofres={MOCK_COFRES}
+        categorias={MOCK_CATEGORIAS}
+      />
+    )
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -27,3 +38,4 @@ export default async function LancamentosPage() {
     />
   )
 }
+

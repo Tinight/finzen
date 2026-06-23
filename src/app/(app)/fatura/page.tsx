@@ -1,8 +1,13 @@
 import { createClient } from '@/lib/supabase/server'
 import FaturaClient from '@/components/fatura/FaturaClient'
+import { IS_DEMO, MOCK_COFRES } from '@/lib/mock-data'
 export const revalidate = 0
 
 export default async function FaturaPage() {
+  if (IS_DEMO) {
+    return <FaturaClient cofres={MOCK_COFRES} />
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -10,3 +15,4 @@ export default async function FaturaPage() {
 
   return <FaturaClient cofres={cofres || []} />
 }
+

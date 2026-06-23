@@ -1,8 +1,13 @@
 import { createClient } from '@/lib/supabase/server'
 import ParcelamentosClient from '@/components/parcelamentos/ParcelamentosClient'
+import { IS_DEMO, MOCK_PARCELAMENTOS, MOCK_COFRES, MOCK_CATEGORIAS } from '@/lib/mock-data'
 export const revalidate = 60
 
 export default async function ParcelamentosPage() {
+  if (IS_DEMO) {
+    return <ParcelamentosClient parcelamentosIniciais={MOCK_PARCELAMENTOS as any} cofres={MOCK_COFRES as any} categorias={MOCK_CATEGORIAS as any} />
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -14,3 +19,4 @@ export default async function ParcelamentosPage() {
 
   return <ParcelamentosClient parcelamentosIniciais={parcRes.data || []} cofres={cofresRes.data || []} categorias={catsRes.data || []} />
 }
+

@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
   if (error) return NextResponse.json({ erro: error.message }, { status: 400 })
 
   // Gera os lançamentos das parcelas automaticamente
-  const lancamentos = []
+  const lancamentos: any[] = []
   for (let i = 0; i < Number(num_parcelas); i++) {
     const dataBase = new Date(data_primeira + 'T12:00:00')
     dataBase.setMonth(dataBase.getMonth() + i)

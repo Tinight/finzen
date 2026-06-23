@@ -24,7 +24,7 @@ export const MOCK_CATEGORIAS: Categoria[] = [
 export const MOCK_COFRES: Cofre[] = [
   { id: 'cofre-1', user_id: 'demo', nome: 'Nubank', tipo: 'banco', saldo_atual: 4850.45, saldo_inicial: 0, cor: '#9B6DFF', icone: '🏦', ativo: true, ordem: 1, created_at: '2026-01-01', updated_at: '2026-06-01' },
   { id: 'cofre-2', user_id: 'demo', nome: 'Bradesco', tipo: 'banco', saldo_atual: 2340.00, saldo_inicial: 0, cor: '#FF4060', icone: '🏛', ativo: true, ordem: 2, created_at: '2026-01-01', updated_at: '2026-06-01' },
-  { id: 'cofre-3', user_id: 'demo', nome: 'Nubank Gold', tipo: 'cartao', saldo_atual: -1250.80, saldo_inicial: 0, cor: '#9B6DFF', icone: '💳', ativo: true, ordem: 3, created_at: '2026-01-01', updated_at: '2026-06-01' },
+  { id: 'cofre-3', user_id: 'demo', nome: 'Nubank Gold', tipo: 'cartao', saldo_atual: -1250.80, saldo_inicial: 0, cor: '#9B6DFF', icone: '💳', ativo: true, ordem: 3, created_at: '2026-01-01', updated_at: '2026-06-01', cartao_detalhe: [{ id: 'det-1', cofre_id: 'cofre-3', limite_total: 5000.00, dia_vencimento: 10, dia_fechamento: 3, bandeira: 'Mastercard' }] },
   { id: 'cofre-4', user_id: 'demo', nome: 'XP Investimentos', tipo: 'corretora', saldo_atual: 12500.00, saldo_inicial: 0, cor: '#00E5A0', icone: '📈', ativo: true, ordem: 4, created_at: '2026-01-01', updated_at: '2026-06-01' },
   { id: 'cofre-5', user_id: 'demo', nome: 'Carteira', tipo: 'dinheiro', saldo_atual: 350.00, saldo_inicial: 0, cor: '#FFD166', icone: '💵', ativo: true, ordem: 5, created_at: '2026-01-01', updated_at: '2026-06-01' },
 ]
@@ -53,4 +53,30 @@ export const MOCK_HISTORICO_MESES = [
   { label: 'Abr/26', receitas: 6500, gastos: 5100, saldo: 1400 },
   { label: 'Mai/26', receitas: 8200, gastos: 4300, saldo: 3900 },
   { label: `Jun/26`, receitas: 7700, gastos: 2822, saldo: 4878 },
+]
+
+export const MOCK_METAS = [
+  { id: 'm-1', descricao: 'Limite Alimentação', valor_alvo: 1000, tipo: 'limite_gasto', categoria_id: 'cat-1', categoria: MOCK_CATEGORIAS[0] },
+  { id: 'm-2', descricao: 'Economizar para Viagem', valor_alvo: 15000, valor_atual: 12500, tipo: 'economia', categoria_id: 'cat-7', categoria: MOCK_CATEGORIAS[6] },
+]
+
+export const MOCK_INVESTIMENTOS = [
+  { id: 'i-1', descricao: 'Tesouro Direto 2029', saldo_atual: 5000, rentabilidade_anual: 11.5, cofre_id: 'cofre-4', cofre: MOCK_COFRES[3], aportes: [] },
+  { id: 'i-2', descricao: 'Fundo Imobiliário ALZR11', saldo_atual: 7500, rentabilidade_anual: 9.8, cofre_id: 'cofre-4', cofre: MOCK_COFRES[3], aportes: [] },
+]
+
+export const MOCK_PARCELAMENTOS = [
+  { id: 'p-1', descricao: 'iPhone 15 Pro', valor_total: 4800, valor_parcela: 400, num_parcelas: 12, parcelas_pagas: 3, cofre_id: 'cofre-3', cofre: MOCK_COFRES[2], categoria_id: 'cat-5', categoria: MOCK_CATEGORIAS[4] },
+  { id: 'p-2', descricao: 'MacBook Air', valor_total: 20000, valor_parcela: 833.33, num_parcelas: 24, parcelas_pagas: 8, cofre_id: 'cofre-3', cofre: MOCK_COFRES[2], categoria_id: 'cat-6', categoria: MOCK_CATEGORIAS[5] },
+]
+
+export const MOCK_RECORRENCIAS = [
+  { id: 'r-1', descricao: 'Netflix', valor: 55.90, natureza: 'saida', tipo_movimento: 'credito', dia_vencimento: 7, proxima_data: `${ano}-${mes}-07`, cofre_origem_id: 'cofre-3', cofre_origem: MOCK_COFRES[2], categoria_id: 'cat-5', categoria: MOCK_CATEGORIAS[4] },
+  { id: 'r-2', descricao: 'Spotify', valor: 21.90, natureza: 'saida', tipo_movimento: 'credito', dia_vencimento: 7, proxima_data: `${ano}-${mes}-07`, cofre_origem_id: 'cofre-3', cofre_origem: MOCK_COFRES[2], categoria_id: 'cat-5', categoria: MOCK_CATEGORIAS[4] },
+  { id: 'r-3', descricao: 'Aluguel', valor: 1800, natureza: 'saida', tipo_movimento: 'pix', dia_vencimento: 5, proxima_data: `${ano}-${mes}-05`, cofre_origem_id: 'cofre-1', cofre_origem: MOCK_COFRES[0], categoria_id: 'cat-3', categoria: MOCK_CATEGORIAS[2] },
+  { id: 'r-4', descricao: 'Salário', valor: 6500, natureza: 'entrada', tipo_movimento: 'receita', dia_vencimento: 5, proxima_data: `${ano}-${mes}-05`, cofre_destino_id: 'cofre-1', cofre_destino: MOCK_COFRES[0], categoria_id: 'cat-7', categoria: MOCK_CATEGORIAS[6] },
+]
+
+export const MOCK_FINANCIAMENTOS = [
+  { id: 'f-1', descricao: 'Financiamento Apê', valor_total: 350000, valor_financiado: 250000, taxa_juros: 9.5, parcelas_pagas: 36, num_parcelas: 360, valor_parcela: 2100, cofre_id: 'cofre-1', cofre: MOCK_COFRES[0] },
 ]

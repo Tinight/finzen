@@ -1,9 +1,26 @@
 import { createClient } from '@/lib/supabase/server'
 import RelatoriosClient from '@/components/relatorios/RelatoriosClient'
+import { IS_DEMO, MOCK_LANCAMENTOS, MOCK_COFRES, MOCK_CATEGORIAS } from '@/lib/mock-data'
 
 export const revalidate = 60
 
 export default async function RelatoriosPage() {
+  if (IS_DEMO) {
+    const hoje = new Date()
+    const seisAtras = new Date(hoje.getFullYear(), hoje.getMonth() - 5, 1)
+    const inicio = seisAtras.toISOString().split('T')[0]
+    
+    const lancamentosFiltrados = MOCK_LANCAMENTOS.filter(l => l.data_lancamento >= inicio)
+    
+    return (
+      <RelatoriosClient
+        lancamentos={lancamentosFiltrados as any}
+        cofres={MOCK_COFRES as any}
+        categorias={MOCK_CATEGORIAS as any}
+      />
+    )
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -43,3 +60,4 @@ export default async function RelatoriosPage() {
     />
   )
 }
+

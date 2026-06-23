@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 
   if (!cofres || cofres.length === 0) return NextResponse.json({ faturas: [] })
 
-  const faturas = []
+  const faturas: any[] = []
   const agora = new Date()
   const mesNum = mes ? parseInt(mes) : agora.getMonth() + 1
   const anoNum = ano ? parseInt(ano) : agora.getFullYear()

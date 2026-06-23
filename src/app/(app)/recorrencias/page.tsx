@@ -1,8 +1,13 @@
 import { createClient } from '@/lib/supabase/server'
 import RecorrenciasClient from '@/components/recorrencias/RecorrenciasClient'
+import { IS_DEMO, MOCK_RECORRENCIAS, MOCK_COFRES, MOCK_CATEGORIAS } from '@/lib/mock-data'
 export const revalidate = 60
 
 export default async function RecorrenciasPage() {
+  if (IS_DEMO) {
+    return <RecorrenciasClient recorrenciasIniciais={MOCK_RECORRENCIAS as any} cofres={MOCK_COFRES as any} categorias={MOCK_CATEGORIAS as any} />
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -14,3 +19,4 @@ export default async function RecorrenciasPage() {
 
   return <RecorrenciasClient recorrenciasIniciais={recRes.data || []} cofres={cofresRes.data || []} categorias={catsRes.data || []} />
 }
+

@@ -1,9 +1,24 @@
 import { createClient } from '@/lib/supabase/server'
 import MetasClient from '@/components/metas/MetasClient'
+import { IS_DEMO, MOCK_METAS, MOCK_LANCAMENTOS, MOCK_CATEGORIAS } from '@/lib/mock-data'
 
 export const revalidate = 60
 
 export default async function MetasPage() {
+  if (IS_DEMO) {
+    const hoje = new Date()
+    const inicioMes = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-01`
+    const lancamentosFiltrados = MOCK_LANCAMENTOS.filter(l => l.data_lancamento >= inicioMes)
+    
+    return (
+      <MetasClient
+        metasIniciais={MOCK_METAS as any}
+        lancamentosMes={lancamentosFiltrados as any}
+        categorias={MOCK_CATEGORIAS as any}
+      />
+    )
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -38,3 +53,4 @@ export default async function MetasPage() {
     />
   )
 }
+

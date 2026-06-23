@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import DemoInitializer from '@/components/DemoInitializer'
+
 
 export const metadata: Metadata = {
   title: 'Finzen — Controle Financeiro',
@@ -84,8 +86,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }, 800);
           });
         `}} />
+        <DemoInitializer />
         {children}
       </body>
     </html>
   )
 }
+
