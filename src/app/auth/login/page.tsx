@@ -52,6 +52,20 @@ export default function LoginPage() {
     } finally { setLoading(false) }
   }
 
+  async function loginDemo() {
+    setLoading(true); setErro('')
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: process.env.NEXT_PUBLIC_DEMO_EMAIL || 'demo@finzen.app',
+        password: process.env.NEXT_PUBLIC_DEMO_PASSWORD || 'demo123456',
+      })
+      if (error) throw error
+      router.push('/dashboard'); router.refresh()
+    } catch {
+      setErro('Conta demo indisponível no momento.')
+    } finally { setLoading(false) }
+  }
+
   async function loginGoogle() {
     setLoadingGoogle(true); setErro('')
     try {
@@ -116,9 +130,17 @@ export default function LoginPage() {
               )}
             </button>
 
+            <button
+              onClick={loginDemo}
+              disabled={loading}
+              style={{ width: '100%', padding: '12px 16px', borderRadius: 12, border: '2px solid #00d4ff40', background: '#00d4ff10', color: '#00d4ff', fontSize: 14, fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 12 }}
+            >
+              ✦ Entrar como Visitante (Demo)
+            </button>
+
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
               <div style={{ flex: 1, height: 1, background: '#1a2540' }} />
-              <span style={{ fontSize: 12, color: '#5a7aa8' }}>ou</span>
+              <span style={{ fontSize: 12, color: '#5a7aa8' }}>ou entre com sua conta</span>
               <div style={{ flex: 1, height: 1, background: '#1a2540' }} />
             </div>
           </>
