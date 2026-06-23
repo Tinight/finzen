@@ -1,11 +1,18 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 export default function LoginPage() {
   const router = useRouter()
   const supabase = createClient()
+
+  // Em modo demo, redireciona direto para o dashboard
+  useEffect(() => {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL.includes('xxxx')) {
+      router.push('/dashboard')
+    }
+  }, [])
   const [modo, setModo] = useState<'login' | 'cadastro' | 'recuperar'>('login')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')

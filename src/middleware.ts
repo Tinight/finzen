@@ -3,16 +3,20 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions }
 
+const IS_DEMO = !process.env.NEXT_PUBLIC_SUPABASE_URL || 
+  process.env.NEXT_PUBLIC_SUPABASE_URL.includes('xxxx')
+
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
+
+  // Em modo demo: libera tudo sem autenticação
+  if (IS_DEMO) return NextResponse.next()
+
   const isCallbackPage = path.startsWith('/auth/callback')
   const isResetPage = path.startsWith('/auth/reset')
   const isApiRoute = path.startsWith('/api')
 
-  // Retorna diretamente para rotas de API, callback ou reset de senha do OAuth para evitar interferência nos cookies e no PKCE
-  if (isApiRoute || isCallbackPage || isResetPage) {
-    return NextResponse.next()
-  }
+  if (isApiRoute || isCallbackPage || isResetPage) return NextResponse.next()
 
   let response = NextResponse.next({ request })
 
@@ -21,22 +25,12 @@ export async function middleware(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
+        getAll() { return request.cookies.getAll() },
         setAll(cookiesToSet: CookieToSet[]) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           response = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          )
+          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
         },
-      },
-      cookieOptions: {
-        name: 'sb-finzen-auth-token',
-        path: '/',
-        sameSite: 'lax',
-        secure: true,
       },
     }
   )
