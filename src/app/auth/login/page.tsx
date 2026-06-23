@@ -94,6 +94,17 @@ export default function LoginPage() {
     }
   }
 
+  async function loginAnonimo() {
+    setLoading(true); setErro('')
+    try {
+      const { data, error } = await supabase.auth.signInAnonymously()
+      if (error) throw error
+      router.push('/dashboard'); router.refresh()
+    } catch (err: any) {
+      setErro(err.message || 'Erro ao entrar no modo demo. Verifique se o login anônimo está ativo no Supabase.')
+    } finally { setLoading(false) }
+  }
+
   const S: React.CSSProperties = {
     width: '100%', padding: '12px 16px', background: '#111827',
     border: '1px solid #1a2540', borderRadius: 12, color: '#e8f0ff',
@@ -117,6 +128,21 @@ export default function LoginPage() {
         {/* Botão Google - só no login e cadastro */}
         {modo !== 'recuperar' && (
           <>
+            <button
+              onClick={loginAnonimo}
+              disabled={loading}
+              style={{ width: '100%', padding: '12px 16px', borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #9b6dff 0%, #00d4ff 100%)', color: '#05080f', fontSize: 14, fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 12 }}
+            >
+              {loading ? (
+                <span>Entrando...</span>
+              ) : (
+                <>
+                  <span>🚀</span>
+                  Acessar Modo Demo (Sem Cadastro)
+                </>
+              )}
+            </button>
+
             <button
               onClick={loginGoogle}
               disabled={loadingGoogle}
