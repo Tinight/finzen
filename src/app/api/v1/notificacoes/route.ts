@@ -1,10 +1,20 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { IS_DEMO } from '@/lib/mock-data'
 
 // Cache server-side por 2 minutos (o Vercel vai cachear a resposta)
 export const revalidate = 120
 
 export async function GET() {
+  if (IS_DEMO) {
+    return NextResponse.json({
+      notificacoes: [
+        { titulo: 'Fatura fechando', mensagem: 'Sua fatura do cartão Nubank Gold fecha em 3 dias.', urgente: true },
+        { titulo: 'Meta alcançada', mensagem: 'Parabéns! Você atingiu 80% da sua meta de Viagem!', urgente: false }
+      ]
+    })
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ notificacoes: [] })

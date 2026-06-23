@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { IS_DEMO, MOCK_LANCAMENTOS, MOCK_COFRES, MOCK_RECORRENCIAS } from '@/lib/mock-data'
 
 export async function GET() {
+  if (IS_DEMO) {
+    return NextResponse.json({
+      lancamentos: MOCK_LANCAMENTOS,
+      cofres: MOCK_COFRES,
+      recorrencias: MOCK_RECORRENCIAS,
+    })
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ erro: 'nao_autenticado' }, { status: 401 })

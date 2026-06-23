@@ -56,13 +56,13 @@ export const MOCK_HISTORICO_MESES = [
 ]
 
 export const MOCK_METAS = [
-  { id: 'm-1', descricao: 'Limite Alimentação', valor_alvo: 1000, tipo: 'limite_gasto', categoria_id: 'cat-1', categoria: MOCK_CATEGORIAS[0] },
-  { id: 'm-2', descricao: 'Economizar para Viagem', valor_alvo: 15000, valor_atual: 12500, tipo: 'economia', categoria_id: 'cat-7', categoria: MOCK_CATEGORIAS[6] },
+  { id: 'm-1', descricao: 'Limite Alimentação', valor_alvo: 1000, tipo: 'gasto', categoria_id: 'cat-1', categoria: MOCK_CATEGORIAS[0] },
+  { id: 'm-2', descricao: 'Economizar para Viagem', valor_alvo: 15000, valor_atual: 12500, tipo: 'poupanca', categoria_id: 'cat-7', categoria: MOCK_CATEGORIAS[6] },
 ]
 
 export const MOCK_INVESTIMENTOS = [
-  { id: 'i-1', descricao: 'Tesouro Direto 2029', saldo_atual: 5000, rentabilidade_anual: 11.5, cofre_id: 'cofre-4', cofre: MOCK_COFRES[3], aportes: [] },
-  { id: 'i-2', descricao: 'Fundo Imobiliário ALZR11', saldo_atual: 7500, rentabilidade_anual: 9.8, cofre_id: 'cofre-4', cofre: MOCK_COFRES[3], aportes: [] },
+  { id: 'i-1', descricao: 'Tesouro Direto 2029', tipo: 'tesouro', saldo_atual: 5000, rentabilidade_anual: 11.5, cofre_id: 'cofre-4', cofre: MOCK_COFRES[3], aportes: [] },
+  { id: 'i-2', descricao: 'Fundo Imobiliário ALZR11', tipo: 'fii', saldo_atual: 7500, rentabilidade_anual: 9.8, cofre_id: 'cofre-4', cofre: MOCK_COFRES[3], aportes: [] },
 ]
 
 export const MOCK_PARCELAMENTOS = [
