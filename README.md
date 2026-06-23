@@ -1,151 +1,194 @@
-# FINZEN — API Backend
+<div align="center">
+  <h1>💰 Finzen</h1>
+  <p><strong>Controle Financeiro Pessoal com Inteligência Artificial</strong></p>
 
-Controle financeiro pessoal com rastreamento completo de origem e destino.
+  ![Next.js](https://img.shields.io/badge/Next.js-14-black?style=flat-square&logo=next.js)
+  ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)
+  ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-green?style=flat-square&logo=supabase)
+  ![Gemini](https://img.shields.io/badge/Google-Gemini_AI-orange?style=flat-square&logo=google)
+  ![PWA](https://img.shields.io/badge/PWA-Instalável-purple?style=flat-square)
+</div>
 
-## Estrutura do Projeto
+---
 
+## 📱 Sobre o Projeto
+
+O **Finzen** é um app de controle financeiro pessoal completo, construído como projeto de estudo e portfólio. Combina uma interface moderna com IA generativa para registrar gastos em linguagem natural, gerar análises mensais e responder perguntas sobre suas finanças.
+
+O app é **instalável como PWA** (funciona como app nativo no celular e desktop sem precisar de loja).
+
+---
+
+## ✨ Funcionalidades
+
+### 💳 Gestão Financeira
+- **Cofres** — contas bancárias, cartões de crédito, dinheiro físico e corretoras
+- **Lançamentos** — registro completo com busca avançada, filtros e importação CSV/OFX
+- **Fatura do cartão** — visualização por período de fechamento com detalhamento
+- **Parcelamentos** — gera lançamentos mensais automaticamente
+- **Recorrências** — gastos fixos mensais com alertas de vencimento
+- **Financiamentos** — controle de parcelas com barra de progresso
+- **Investimentos** — aportes e acompanhamento de ativos
+- **Metas** — limites de gasto com alertas automáticos
+
+### 🤖 Inteligência Artificial (Google Gemini)
+- **Registrar por texto** — "gastei 50 no mercado no débito" → lançamento criado
+- **Detecta parcelamentos** — "comprei celular 2400 em 12x" → cria parcelamento automaticamente
+- **Detecta recorrências** — "todo mês pago 800 de aluguel" → cria recorrência
+- **Chat financeiro** — responde perguntas com seus dados reais ("estou no azul?")
+- **Análise mensal** — nota 1-10, pontos positivos, atenção e dicas personalizadas
+- **Categorização automática** — sugere categoria pela descrição do lançamento
+
+### 📊 Relatórios
+- Gráficos de barras, pizza e linha (Recharts)
+- Comparativo com mês anterior
+- Previsão de fechamento do mês
+- Exportar PDF completo
+- Compartilhar extrato como imagem (Web Share API)
+
+### 👫 Modo Casal
+- Vincular parceiro pelo email
+- KPIs comparativos lado a lado
+- Gráfico de evolução patrimonial do casal
+
+### 📱 PWA + Mobile
+- Instalável como app nativo (Android, iOS, Desktop)
+- Layout 100% responsivo
+- Bottom navigation no mobile
+- Splash screen animada
+- Notificações inteligentes na sidebar
+
+---
+
+## 🛠️ Stack Técnica
+
+| Camada | Tecnologia |
+|---|---|
+| **Frontend** | Next.js 14 (App Router) + TypeScript |
+| **Estilização** | Tailwind CSS + CSS-in-JS |
+| **Banco de dados** | Supabase (PostgreSQL) |
+| **Autenticação** | Supabase Auth (email/senha + Google OAuth) |
+| **IA** | Google Gemini 1.5 Flash |
+| **Gráficos** | Recharts |
+| **PDF** | jsPDF + jsPDF-AutoTable |
+| **PWA** | next-pwa (Workbox) |
+| **Deploy** | Vercel |
+
+### Arquitetura
 ```
-finzen/
-├── src/
-│   ├── server.js              ← Ponto de entrada
-│   ├── lib/
-│   │   └── supabase.js        ← Conexão com banco
-│   ├── middleware/
-│   │   └── auth.js            ← Validação JWT
-│   ├── routes/
-│   │   ├── auth.js            ← Login, cadastro, perfil
-│   │   ├── cofres.js          ← Bancos, cartões, corretoras
-│   │   ├── lancamentos.js     ← Movimentações financeiras
-│   │   ├── ia.js              ← Assistente IA (texto/áudio/foto)
-│   │   ├── relatorios.js      ← Relatórios por cartão, banco, mês
-│   │   └── dashboard.js       ← Dados do dashboard
-│   └── services/
-│       ├── ia.js              ← Integração com Claude API
-│       └── saldo.js           ← Atualização de saldos dos cofres
-├── .env.example               ← Variáveis de ambiente necessárias
-├── package.json
-└── README.md
+src/
+├── app/
+│   ├── (app)/          ← 16 páginas protegidas
+│   ├── api/v1/         ← 19 endpoints REST
+│   └── auth/           ← Login, cadastro, OAuth callback
+├── components/         ← 23 componentes
+├── lib/
+│   ├── supabase/       ← Client e Server separados
+│   ├── api.ts          ← Abstração das chamadas
+│   └── utils.ts        ← Formatação e helpers
+└── types/              ← Tipos TypeScript globais
 ```
 
-## Setup (Passo a Passo)
+### Banco de Dados
+- **12 tabelas** com relacionamentos e índices
+- **RLS (Row Level Security)** em todas as tabelas
+- **Triggers** automáticos para saldo dos cofres
+- **10 migrations** versionadas
 
-### 1. Instalar dependências
+---
+
+## 🚀 Como Rodar Localmente
+
+### Pré-requisitos
+- Node.js 18+
+- Conta no [Supabase](https://supabase.com) (gratuito)
+- Chave da API do [Google AI Studio](https://aistudio.google.com) (gratuito)
+
+### 1. Clone o repositório
+```bash
+git clone https://github.com/Tinight/finzen.git
+cd finzen
+```
+
+### 2. Instale as dependências
 ```bash
 npm install
 ```
 
-### 2. Configurar variáveis de ambiente
+### 3. Configure as variáveis de ambiente
 ```bash
-cp .env.example .env
-# Edite o .env com suas chaves
+cp .env.example .env.local
 ```
 
-### 3. Configurar o Supabase
-1. Crie um projeto em https://app.supabase.com
-2. Vá em SQL Editor e execute o SQL do documento `Finzen-Banco-de-Dados.docx`
-3. Copie a URL e as chaves para o `.env`
+Edite o `.env.local` com suas chaves:
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
+SUPABASE_SERVICE_ROLE_KEY=sb_secret_...
+GEMINI_API_KEY=AIzaSy...
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
 
-### 4. Rodar em desenvolvimento
+### 4. Configure o banco de dados
+No Supabase → SQL Editor, execute as migrations em ordem:
+```
+supabase/migrations/001_schema_inicial.sql
+supabase/migrations/002_correcoes_e_melhorias.sql
+supabase/migrations/003_parcelamentos_recorrencias_fatura.sql
+supabase/migrations/004_modo_casal.sql
+supabase/migrations/005_onboarding.sql
+```
+
+### 5. Rode em desenvolvimento
 ```bash
 npm run dev
 ```
 
-### 5. Verificar se está rodando
-```bash
-curl http://localhost:3001/health
-```
-
-## Rotas Disponíveis
-
-### Autenticação
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| POST | /api/v1/auth/signup | Criar conta |
-| POST | /api/v1/auth/login  | Login |
-| POST | /api/v1/auth/logout | Logout |
-| GET  | /api/v1/auth/me     | Meu perfil |
-| PATCH| /api/v1/auth/me     | Atualizar perfil |
-
-### Cofres
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET  | /api/v1/cofres           | Listar cofres |
-| POST | /api/v1/cofres           | Criar cofre |
-| GET  | /api/v1/cofres/:id       | Detalhar cofre |
-| PATCH| /api/v1/cofres/:id       | Atualizar cofre |
-| GET  | /api/v1/cofres/patrimonio| Patrimônio total |
-
-### Lançamentos
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET    | /api/v1/lancamentos     | Listar com filtros |
-| POST   | /api/v1/lancamentos     | Criar lançamento |
-| GET    | /api/v1/lancamentos/:id | Detalhar |
-| PATCH  | /api/v1/lancamentos/:id | Editar |
-| DELETE | /api/v1/lancamentos/:id | Excluir + reverter saldo |
-
-### Assistente IA
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| POST | /api/v1/ia/interpretar | Interpreta texto |
-| POST | /api/v1/ia/audio       | Transcreve áudio |
-| POST | /api/v1/ia/foto        | OCR de comprovante |
-| POST | /api/v1/ia/confirmar   | Salva após IA |
-
-### Relatórios
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | /api/v1/relatorios/cartao  | Por cartão + mês |
-| GET | /api/v1/relatorios/banco   | Extrato bancário |
-| GET | /api/v1/relatorios/mensal  | Resumo do mês |
-| GET | /api/v1/relatorios/evolucao| Evolução patrimonial |
-
-### Dashboard
-| Método | Rota | Descrição |
-|--------|------|-----------|
-| GET | /api/v1/dashboard/resumo  | Dados completos do dashboard |
-| GET | /api/v1/dashboard/evolucao| Gráfico de evolução |
-
-## Exemplo de Uso — Registrar um Gasto
-
-```bash
-# 1. Login
-curl -X POST http://localhost:3001/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"seu@email.com","senha":"suasenha"}'
-
-# 2. Usar o token retornado para registrar um gasto
-curl -X POST http://localhost:3001/api/v1/lancamentos \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer SEU_TOKEN" \
-  -d '{
-    "descricao": "Mercado Extra",
-    "valor": 285.40,
-    "tipo_movimento": "debito",
-    "natureza": "saida",
-    "cofre_origem_id": "uuid-do-bradesco",
-    "categoria_id": "uuid-da-alimentacao"
-  }'
-
-# 3. Ou use a IA para interpretar texto natural
-curl -X POST http://localhost:3001/api/v1/ia/interpretar \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer SEU_TOKEN" \
-  -d '{"mensagem": "gastei 285 no mercado debito Bradesco"}'
-```
-
-## Deploy
-
-### Vercel (Frontend — Next.js)
-```bash
-vercel deploy
-```
-
-### Railway (Backend — esta API)
-1. Conecte o repositório no Railway
-2. Configure as variáveis de ambiente
-3. Deploy automático
+Acesse [http://localhost:3000](http://localhost:3000)
 
 ---
 
-**Finzen API v1.0** | Maio 2026
+## 📁 Estrutura do Banco
+
+```sql
+users          → perfil do usuário
+cofres         → contas, cartões, corretoras
+cartoes_detalhe → limite e datas do cartão
+categorias     → categorias do sistema + personalizadas
+lancamentos    → todas as movimentações
+parcelamentos  → compras parceladas
+recorrencias   → gastos fixos mensais
+financiamentos → financiamentos com parcelas
+investimentos  → ativos de investimento
+aportes        → histórico de aportes
+metas          → metas financeiras
+vinculos       → modo casal (vínculo entre usuários)
+```
+
+---
+
+## 🔒 Segurança
+
+- RLS ativo em todas as tabelas — cada usuário só acessa seus dados
+- Chaves de API apenas no servidor (nunca `NEXT_PUBLIC_` nas chaves privadas)
+- Middleware de autenticação em todas as rotas protegidas
+- Rate limiting nas APIs de IA (15 req/min por usuário)
+- `.env.local` no `.gitignore` — nenhuma credencial no repositório
+
+---
+
+## 📸 Screenshots
+
+> *Em breve*
+
+---
+
+## 📄 Licença
+
+MIT — use à vontade para estudos e portfólio.
+
+---
+
+<div align="center">
+  Feito com ☕ por <a href="https://github.com/Tinight">Tinight</a>
+</div>
