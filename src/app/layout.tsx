@@ -79,12 +79,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </div>
         <script dangerouslySetInnerHTML={{ __html: `
-          window.addEventListener('load', function() {
-            setTimeout(function() {
-              var s = document.getElementById('splash');
-              if (s) { s.classList.add('hide'); setTimeout(function(){ if(s) s.remove(); }, 400); }
-            }, 800);
-          });
+          function hideSplash() {
+            var s = document.getElementById('splash');
+            if (s) {
+              s.classList.add('hide');
+              setTimeout(function(){ if(s) s.remove(); }, 400);
+            }
+          }
+          if (document.readyState === 'complete') {
+            setTimeout(hideSplash, 100);
+          } else {
+            window.addEventListener('load', function() {
+              setTimeout(hideSplash, 600);
+            });
+          }
         `}} />
         <DemoInitializer />
         {children}

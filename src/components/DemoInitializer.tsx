@@ -9,15 +9,73 @@ import {
   MOCK_INVESTIMENTOS,
   MOCK_PARCELAMENTOS,
   MOCK_RECORRENCIAS,
-  MOCK_FINANCIAMENTOS
+  MOCK_FINANCIAMENTOS,
+  MOCK_USER
 } from '@/lib/mock-data'
 import { formatMoeda } from '@/lib/utils'
+
+// Helpers de ler/escrever no localStorage com inicialização preguiçosa
+const read = (key: string) => {
+  if (typeof window === 'undefined') return []
+  const val = localStorage.getItem(key)
+  if (!val) {
+    let data: any = []
+    if (key === 'finzen_cofres') data = MOCK_COFRES
+    else if (key === 'finzen_lancamentos') data = MOCK_LANCAMENTOS
+    else if (key === 'finzen_categorias') data = MOCK_CATEGORIAS
+    else if (key === 'finzen_metas') data = MOCK_METAS
+    else if (key === 'finzen_investimentos') data = MOCK_INVESTIMENTOS
+    else if (key === 'finzen_parcelamentos') data = MOCK_PARCELAMENTOS
+    else if (key === 'finzen_recorrencias') data = MOCK_RECORRENCIAS
+    else if (key === 'finzen_financiamentos') data = MOCK_FINANCIAMENTOS
+    localStorage.setItem(key, JSON.stringify(data))
+    return data
+  }
+  return JSON.parse(val)
+}
+
+const write = (key: string, data: any) => {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(key, JSON.stringify(data))
+  }
+}
+
+// 1. Configurar interceptação do fetch global imediatamente ao carregar o arquivo no cliente
+if (typeof window !== 'undefined' && IS_DEMO) {
+  const originalFetch = window.fetch
+  window.fetch = async function (input, init) {
+    const urlString = typeof input === 'string' ? input : (input as Request).url
+    
+    // Extrai o pathname para lidar com URLs absolutas (ex: http://localhost:3000/api/v1/cofres)
+    let pathname = urlString
+    try {
+      if (urlString.startsWith('http://') || urlString.startsWith('https://') || urlString.startsWith('//')) {
+        pathname = new URL(urlString, window.location.origin).pathname
+      }
+    } catch (e) {}
+
+    // Apenas intercepta requisições de API local do Finzen
+    if (pathname.startsWith('/api/v1/')) {
+      try {
+        return await mockApiRouteHandler(pathname, urlString, init)
+      } catch (err: any) {
+        console.error('Erro no mock da API:', err)
+        return new Response(JSON.stringify({ erro: err.message || 'Erro no mock da API' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' }
+        })
+      }
+    }
+
+    return originalFetch(input, init)
+  }
+}
 
 export default function DemoInitializer() {
   useEffect(() => {
     if (!IS_DEMO) return
 
-    // 1. Inicializar tabelas no localStorage se não existirem
+    // Garante que o onboarding e chaves básicas estejam populadas
     const initTable = (key: string, defaultData: any) => {
       if (!localStorage.getItem(key)) {
         localStorage.setItem(key, JSON.stringify(defaultData))
@@ -33,49 +91,17 @@ export default function DemoInitializer() {
     initTable('finzen_recorrencias', MOCK_RECORRENCIAS)
     initTable('finzen_financiamentos', MOCK_FINANCIAMENTOS)
     initTable('finzen_onboarding', 'true')
-
-    // 2. Sobrescrever window.fetch global para interceptar APIs em Modo Demo
-    const originalFetch = window.fetch
-    window.fetch = async function (input, init) {
-      const url = typeof input === 'string' ? input : (input as Request).url
-      
-      // Apenas intercepta requisições de API local do Finzen
-      if (url.startsWith('/api/v1/')) {
-        try {
-          return await mockApiRouteHandler(url, init)
-        } catch (err: any) {
-          console.error('Erro no mock da API:', err)
-          return new Response(JSON.stringify({ erro: err.message || 'Erro no mock da API' }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' }
-          })
-        }
-      }
-
-      return originalFetch(input, init)
-
-    }
-
-    return () => {
-      // Restaura o fetch original ao desmontar
-      window.fetch = originalFetch
-    }
   }, [])
 
   return null
 }
 
 // Handler de rotas API simuladas em Client-Side
-async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<Response> {
+async function mockApiRouteHandler(pathname: string, originalUrl: string, init?: RequestInit): Promise<Response> {
   const method = (init?.method || 'GET').toUpperCase()
-  const parsedUrl = new URL(urlStr, window.location.origin)
-  const pathname = parsedUrl.pathname
+  const parsedUrl = new URL(originalUrl, window.location.origin)
   const query = parsedUrl.searchParams
   const body = init?.body ? JSON.parse(init.body as string) : null
-
-  // Helpers de ler/escrever no localStorage
-  const read = (key: string) => JSON.parse(localStorage.getItem(key) || '[]')
-  const write = (key: string, data: any) => localStorage.setItem(key, JSON.stringify(data))
 
   // Helper para recalcular saldos de cofres com base nos lançamentos
   const recalcularSaldos = () => {
@@ -83,10 +109,8 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
     const lancamentos = read('finzen_lancamentos')
 
     const novosCofres = cofres.map((c: any) => {
-      // Começa com saldo_inicial ou saldo_atual original
       let saldo = c.saldo_inicial || 0
 
-      // Aplica lançamentos
       lancamentos.forEach((l: any) => {
         if (l.natureza === 'entrada' && l.cofre_destino_id === c.id) {
           saldo += l.valor
@@ -178,7 +202,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
       const id = query.get('id')
       const idx = cofres.findIndex((c: any) => c.id === id)
       if (idx !== -1) {
-        // Marcamos inativo em vez de deletar
         cofres[idx].ativo = false
         write('finzen_cofres', cofres)
         return jsonResponse({ sucesso: true })
@@ -213,7 +236,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
         lista = lista.filter((l: any) => l.data_lancamento >= data_inicio && l.data_lancamento <= data_fim)
       }
 
-      // Preenche categorias e cofres nos lançamentos
       const listaPopulada = lista.map((l: any) => ({
         ...l,
         categoria: categorias.find((c: any) => c.id === l.categoria_id) || null,
@@ -221,7 +243,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
         cofre_destino: cofres.find((c: any) => c.id === l.cofre_destino_id) || null
       }))
 
-      // Ordena por data decrescente e id decrescente
       listaPopulada.sort((a: any, b: any) => b.data_lancamento.localeCompare(a.data_lancamento) || b.id.localeCompare(a.id))
 
       if (limit) {
@@ -274,7 +295,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
         write('finzen_lancamentos', lancamentos)
         recalcularSaldos()
 
-        // Adiciona a categoria populada para retorno
         lanc.categoria = categorias.find((c: any) => c.id === lanc.categoria_id) || null
         return jsonResponse({ lancamento: lanc })
       }
@@ -378,7 +398,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
         aportes: []
       }
       
-      // Cria também um lançamento associado (transferência de saldo para a XP)
       if (val > 0) {
         const lancamentos = read('finzen_lancamentos')
         lancamentos.push({
@@ -389,8 +408,8 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
           tipo_movimento: 'transferencia',
           natureza: 'transferencia',
           cofre_origem_id: cofre_id,
-          cofre_destino_id: 'cofre-4', // XP Investimentos padrão do mock
-          categoria_id: 'cat-7', // Salário/Receita como placeholder
+          cofre_destino_id: 'cofre-4',
+          categoria_id: 'cat-7',
           data_lancamento: new Date().toISOString().split('T')[0],
           data_registro: new Date().toISOString().split('T')[0],
           origem_registro: 'manual',
@@ -405,7 +424,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
       return jsonResponse({ investimento: novo })
     }
     if (method === 'PUT') {
-      // Aporte em investimento existente
       const { id, valor, cofre_origem_id } = body
       const idx = investimentos.findIndex((i: any) => i.id === id)
       if (idx !== -1) {
@@ -413,7 +431,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
         const val = parseFloat(valor) || 0
         inv.saldo_atual += val
         
-        // Cria um lançamento de transferência
         const lancamentos = read('finzen_lancamentos')
         lancamentos.push({
           id: 'l-' + Math.random().toString(36).substring(2, 11),
@@ -468,7 +485,7 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
         valor_total: total,
         valor_parcela,
         num_parcelas: parc,
-        parcelas_pagas: 1, // começa com a primeira paga
+        parcelas_pagas: 1,
         cofre_id,
         categoria_id,
         ativo: true,
@@ -477,7 +494,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
         categoria: categorias.find((c: any) => c.id === categoria_id) || null
       }
 
-      // Adiciona o primeiro lançamento correspondente
       const lancamentos = read('finzen_lancamentos')
       const dataBase = data_primeira || new Date().toISOString().split('T')[0]
       lancamentos.push({
@@ -571,13 +587,11 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
     }
 
     if (method === 'PATCH') {
-      // Executar recorrência manual
       const { id } = body
       const idx = recorrencias.findIndex((r: any) => r.id === id)
       if (idx !== -1) {
         const rec = recorrencias[idx]
         
-        // 1. Cria o lançamento
         const lancamentos = read('finzen_lancamentos')
         const novoLanc = {
           id: 'l-' + Math.random().toString(36).substring(2, 11),
@@ -597,10 +611,9 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
         lancamentos.push(novoLanc)
         write('finzen_lancamentos', lancamentos)
 
-        // 2. Atualiza a próxima data da recorrência (+1 mês)
-        const dataAtual = new Date(rec.proxima_data + 'T00:00:00')
-        dataAtual.setMonth(dataAtual.getMonth() + 1)
-        rec.proxima_data = dataAtual.toISOString().split('T')[0]
+        const dataBase = new Date(rec.proxima_data + 'T00:00:00')
+        dataBase.setMonth(dataBase.getMonth() + 1)
+        rec.proxima_data = dataBase.toISOString().split('T')[0]
         
         recorrencias[idx] = rec
         write('finzen_recorrencias', recorrencias)
@@ -628,7 +641,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
     const categorias = read('finzen_categorias')
     const cofres = read('finzen_cofres')
 
-    // Filtra lançamentos do cartão de crédito no mês/ano
     let lista = lancamentos.filter((l: any) => l.cofre_origem_id === cofre_id && l.tipo_movimento === 'credito')
 
     if (mes && ano) {
@@ -681,14 +693,12 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
     }
 
     if (method === 'PUT') {
-      // Pagar uma parcela do financiamento
       const { id, registrar_pagamento } = body
       const idx = financiamentos.findIndex((f: any) => f.id === id)
       if (idx !== -1 && registrar_pagamento) {
         const fin = financiamentos[idx]
         fin.parcelas_pagas += 1
 
-        // Cria o lançamento de despesa correspondente
         const lancamentos = read('finzen_lancamentos')
         lancamentos.push({
           id: 'l-' + Math.random().toString(36).substring(2, 11),
@@ -699,7 +709,7 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
           natureza: 'saida',
           cofre_origem_id: fin.cofre_id,
           cofre_destino_id: null,
-          categoria_id: 'cat-3', // Categoria "Moradia" default
+          categoria_id: 'cat-3',
           data_lancamento: new Date().toISOString().split('T')[0],
           data_registro: new Date().toISOString().split('T')[0],
           origem_registro: 'manual',
@@ -726,7 +736,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
   if (pathname === '/api/v1/dashboard') {
     const recorrencias = read('finzen_recorrencias')
     
-    // Simula as variações do dashboard baseadas nas recorrências
     const previsaoGastosRestantes = recorrencias
       .filter((r: any) => r.natureza === 'saida')
       .reduce((a: number, r: any) => a + r.valor, 0)
@@ -741,11 +750,13 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
   // ONBOARDING
   if (pathname === '/api/v1/onboarding') {
     if (method === 'GET') {
-      const status = localStorage.getItem('finzen_onboarding') === 'true'
+      const status = typeof window !== 'undefined' ? localStorage.getItem('finzen_onboarding') === 'true' : true
       return jsonResponse({ concluido: status })
     }
     if (method === 'POST') {
-      localStorage.setItem('finzen_onboarding', 'true')
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('finzen_onboarding', 'true')
+      }
       return jsonResponse({ concluido: true })
     }
   }
@@ -772,7 +783,7 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
       tipo_movimento = 'receita'
     }
 
-    let categoria_id = 'cat-1' // Alimentação default
+    let categoria_id = 'cat-1'
     if (msg.includes('uber') || msg.includes('táxi') || msg.includes('transporte') || msg.includes('gasolina') || msg.includes('combustivel')) categoria_id = 'cat-2'
     else if (msg.includes('aluguel') || msg.includes('condominio') || msg.includes('casa') || msg.includes('moradia')) categoria_id = 'cat-3'
     else if (msg.includes('farmacia') || msg.includes('remedio') || msg.includes('médico') || msg.includes('saude')) categoria_id = 'cat-4'
@@ -790,7 +801,6 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
     const cofreOrigemId = natureza === 'saida' ? (cofres.find((c: any) => c.tipo === (tipo_movimento === 'credito' ? 'cartao' : 'banco'))?.id || cofres[0]?.id) : null
     const cofreDestinoId = natureza === 'entrada' ? (cofres.find((c: any) => c.tipo === 'banco')?.id || cofres[0]?.id) : null
 
-    // Parcelas
     let num_parcelas: number | null = null
     let status = 'completo'
     const matchParc = msg.match(/(\d+)\s*x/i)
@@ -899,7 +909,7 @@ async function mockApiRouteHandler(urlStr: string, init?: RequestInit): Promise<
   if (pathname === '/api/v1/perfil') {
     if (method === 'GET') {
       return jsonResponse({
-        perfil: { id: 'demo', nome: 'Demo User', email: 'demo@finzen.app' }
+        perfil: MOCK_USER
       })
     }
     if (method === 'PUT') {
